@@ -1,0 +1,5 @@
+build/
+build-win/
+build_win/
+*.user
+.DS_Store
