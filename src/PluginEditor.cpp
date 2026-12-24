@@ -134,6 +134,10 @@ void TD3MOLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b
     g.fillRoundedRectangle(batX, batY, batW, batH, 3.0f);
 }
 
+juce::Font TD3MOLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight) {
+    return juce::Font(juce::FontOptions(std::min(11.0f, float(buttonHeight) * 0.44f), juce::Font::bold));
+}
+
 StepLengthBar::StepLengthBar(TD3MOAudioProcessor& p) : processor_(p) {}
 
 void StepLengthBar::paint(juce::Graphics& g) {
@@ -319,9 +323,6 @@ TD3MOAudioProcessorEditor::TD3MOAudioProcessorEditor(TD3MOAudioProcessor& p)
     initSwitch(waveformSwitch_,  waveformLabel_,  "SAW / SQR",     "waveform",  waveformAttachment_);
     initSwitch(subOctaveSwitch_, subOctaveLabel_, "-1 / -2 OCT",   "subOctave", subOctaveAttachment_);
     initSwitch(fmEnvSwitch_,     fmEnvLabel_,     "FM DIRECT/ENV", "fmEnv",     fmEnvAttachment_);
-    waveformLabel_.setColour(juce::Label::textColourId, juce::Colour(0xff0d1117));
-    subOctaveLabel_.setColour(juce::Label::textColourId, juce::Colour(0xff0d1117));
-    fmEnvLabel_.setColour(juce::Label::textColourId, juce::Colour(0xff0d1117));
 
     refreshPresetList();
     presetBox_.onChange = [this] {
@@ -588,7 +589,8 @@ constrainer_.setMaximumSize(2200, 1400);
 resizerCorner_ = std::make_unique<juce::ResizableCornerComponent>(this, &constrainer_);
 addAndMakeVisible(*resizerCorner_);
 setSize(1140, 745);
-startTimerHz(15);
+applySkinColors();
+    startTimerHz(15);
 }
 TD3MOAudioProcessorEditor::~TD3MOAudioProcessorEditor() {
 stopTimer();
@@ -925,9 +927,9 @@ const int consoleX = artW + 28;
 const int consoleW = 1140 - consoleX - 18;
 // Header Presets, SAVE/DEL, Scale, MUTATE (25%), RND, DUP, Transpose, CLEAR, ABOUT
 prevPresetBtn_.setBounds(consoleX, 21, 22, 26);
-    presetBox_.setBounds(consoleX + 23, 21, 166, 26);
-    nextPresetBtn_.setBounds(consoleX + 190, 21, 22, 26);
-    savePresetBtn_.setBounds(consoleX + 215, 21, 38, 26);
+    presetBox_.setBounds(consoleX + 23, 21, 160, 26);
+    nextPresetBtn_.setBounds(consoleX + 184, 21, 22, 26);
+    savePresetBtn_.setBounds(consoleX + 209, 21, 44, 26);
     delPresetBtn_.setBounds(consoleX + 255, 21, 30, 26);
     scaleBox_.setBounds(consoleX + 288, 21, 78, 26);
     mutateBtn_.setBounds(consoleX + 369, 21, 52, 26);

@@ -16,6 +16,7 @@ public:
 
     void drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                           bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+    juce::Font getTextButtonFont(juce::TextButton&, int buttonHeight) override;
 };
 
 class StepLengthBar : public juce::Component {
