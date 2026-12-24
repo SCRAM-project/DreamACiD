@@ -600,14 +600,14 @@ namespace td3mo {
         }
 
         void setMix(float m) noexcept { mix_ = std::clamp(m, 0.0f, 1.0f); }
-        void setTimeIndex(int idx) noexcept { timeIndex_ = std::clamp(idx, 0, 4); }
+        void setTimeIndex(int idx) noexcept { timeIndex_ = std::clamp(idx, 0, 7); }
         void setFeedback(float fb) noexcept { feedback_ = std::clamp(fb, 0.0f, 0.90f); }
         void setHostBpm(double bpm) noexcept { hostBpm_ = std::clamp(bpm, 30.0, 300.0); }
 
         std::pair<float, float> process(float inL, float inR) noexcept {
             if (mix_ <= 0.001f || bufL_.empty()) return { inL, inR };
 
-            static constexpr float beatMult[5] = { 0.25f, 0.50f, 0.75f, 1.0f, 1.5f };
+            static constexpr float beatMult[8] = { 0.125f, 0.25f, 0.375f, 0.50f, 0.75f, 1.0f, 1.5f, 2.0f };
             const float targetSamples = static_cast<float>((60.0 / hostBpm_) * beatMult[timeIndex_] * sampleRate_);
             delaySmooth_.setTarget(std::clamp(targetSamples, 64.0f, static_cast<float>(bufL_.size() - 4)));
             const float dL = delaySmooth_.process();
@@ -650,7 +650,7 @@ namespace td3mo {
         std::vector<float> bufL_;
         std::vector<float> bufR_;
         size_t writePos_ = 0;
-        int timeIndex_ = 2;
+        int timeIndex_ = 4;
         float mix_ = 0.0f;
         float feedback_ = 0.42f;
         float lpL_ = 0.0f, lpR_ = 0.0f;

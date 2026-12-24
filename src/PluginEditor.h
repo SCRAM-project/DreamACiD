@@ -179,5 +179,8 @@ private:
     juce::Slider transposeSlider_;
     juce::Label transposeLabel_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> transposeAttachment_;
+    juce::TextButton skinBtn_ { "DARK" };
     juce::TextButton aboutBtn_ { "ABOUT" };
+    bool tricolorSkin_ = false;
+    void applySkinColors();
 };

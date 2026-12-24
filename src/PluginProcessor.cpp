@@ -136,7 +136,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TD3MOAudioProcessor::createP
             juce::ParameterID{"delayMix", 1}, "Tape Delay Mix", 0.0f, 1.0f, 0.0f));
         params.push_back(std::make_unique<juce::AudioParameterChoice>(
             juce::ParameterID{"delayTime", 1}, "Tape Delay Time",
-            juce::StringArray{"1/16", "1/8", "3/16", "1/4", "3/8"}, 2));
+            juce::StringArray{"1/32", "1/16", "1/16D", "1/8", "1/8D", "1/4", "1/4D", "1/2"}, 4));
         params.push_back(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{"delayFb", 1}, "Tape Delay Feedback", 0.0f, 0.90f, 0.42f));
 
