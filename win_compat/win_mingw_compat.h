@@ -28,3 +28,34 @@ namespace juce { template <class T> class ComSmartPtr; }
 template<> inline const GUID& __mingw_uuidof<juce::ComSmartPtr<IDXGISurface>>() { return __uuidof(IDXGISurface); }
 template<> inline const GUID& __mingw_uuidof<juce::ComSmartPtr<IDXGIDevice>>()  { return __uuidof(IDXGIDevice); }
 #endif
+
+
+// Fix Error 127: avoid static import of TaskDialogIndirect (ComCtl32 v6 only)
+#if defined(_WIN32) && defined(MINGW32)
+#include <windows.h>
+#include <commctrl.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+static inline HRESULT WINAPI TD3MO_TaskDialogIndirectCompat(const TASKDIALOGCONFIG* pTaskConfig,
+                                                            int* pnButton,
+                                                            int* pnRadioButton,
+                                                            BOOL* pfVerificationFlagChecked) {
+    typedef HRESULT (WINAPI *FnTaskDialogIndirect)(const TASKDIALOGCONFIG*, int*, int*, BOOL*);
+    HMODULE hMod = LoadLibraryW(L"comctl32.dll");
+    if (hMod != nullptr) {
+        auto fn = reinterpret_cast<FnTaskDialogIndirect>(GetProcAddress(hMod, "TaskDialogIndirect"));
+        if (fn != nullptr)
+            return fn(pTaskConfig, pnButton, pnRadioButton, pfVerificationFlagChecked);
+    }
+    const wchar_t* title = (pTaskConfig && pTaskConfig->pszWindowTitle) ? pTaskConfig->pszWindowTitle : L"Dream ACiD";
+    const wchar_t* body  = (pTaskConfig && pTaskConfig->pszMainInstruction) ? pTaskConfig->pszMainInstruction : L"";
+    int res = MessageBoxW(pTaskConfig ? pTaskConfig->hwndParent : nullptr, body, title, MB_OK | MB_ICONINFORMATION);
+    if (pnButton) *pnButton = res;
+    return S_OK;
+}
+#ifdef __cplusplus
+}
+#endif
+#define TaskDialogIndirect TD3MO_TaskDialogIndirectCompat
+#endif
