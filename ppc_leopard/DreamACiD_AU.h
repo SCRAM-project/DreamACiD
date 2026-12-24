@@ -1,0 +1,101 @@
+#ifndef DREAMACID_AU_H
+#define DREAMACID_AU_H
+
+#include "MusicDeviceBase.h"
+#include "TD3MODSP_PPC.hpp"
+#include "DreamACiD_Sequencer.hpp"
+#include <vector>
+
+enum {
+    kParam_Waveform = 0,
+    kParam_SlideTime,
+    kParam_SubLevel,
+    kParam_SubOctave,
+    kParam_Cutoff,
+    kParam_Resonance,
+    kParam_EnvMod,
+    kParam_NormDecay,
+    kParam_AccDecay,
+    kParam_AccentAmt,
+    kParam_AccResBoost,
+    kParam_FilterFM,
+    kParam_FmEnv,
+    kParam_Muffler,
+    kParam_Drive,
+    kParam_Tone,
+    kParam_MasterVol,
+    kParam_Osc2Wave,
+    kParam_Osc2Level,
+    kParam_Osc2Semi,
+    kParam_Osc2Fine,
+    kParam_Osc2Ring,
+    kParam_LfoWave,
+    kParam_LfoRate,
+    kParam_LfoSync,
+    kParam_LfoRetrig,
+    kParam_ModDest1,
+    kParam_ModAmt1,
+    kParam_ModDest2,
+    kParam_ModAmt2,
+    kParam_ModDest3,
+    kParam_ModAmt3,
+    kParam_ChorusMix,
+    kParam_ChorusRate,
+    kParam_DelayMix,
+    kParam_DelayTime,
+    kParam_DelayFb,
+    kParam_Transpose,
+    kNumDreamACiDParams
+};
+
+class DreamACiD_AU : public MusicDeviceBase {
+public:
+    DreamACiD_AU(ComponentInstance inComponentInstance);
+    virtual ~DreamACiD_AU();
+
+    virtual ComponentResult Initialize();
+    virtual void Cleanup();
+    virtual ComponentResult Reset(AudioUnitScope inScope, AudioUnitElement inElement);
+
+    virtual ComponentResult GetParameterInfo(AudioUnitScope inScope,
+                                             AudioUnitParameterID inParameterID,
+                                             AudioUnitParameterInfo& outParameterInfo);
+
+    virtual ComponentResult GetPropertyInfo(AudioUnitPropertyID inID,
+                                            AudioUnitScope inScope,
+                                            AudioUnitElement inElement,
+                                            UInt32& outDataSize,
+                                            Boolean& outWritable);
+
+    virtual ComponentResult GetProperty(AudioUnitPropertyID inID,
+                                        AudioUnitScope inScope,
+                                        AudioUnitElement inElement,
+                                        void* outData);
+
+    virtual OSStatus HandleNoteOn(UInt8 inChannel, UInt8 inNoteNumber, UInt8 inVelocity, UInt32 inStartFrame);
+    virtual OSStatus HandleNoteOff(UInt8 inChannel, UInt8 inNoteNumber, UInt8 inVelocity, UInt32 inStartFrame);
+    virtual OSStatus HandleAllNotesOff(UInt8 inChannel);
+
+    virtual OSStatus Render(AudioUnitRenderActionFlags& ioActionFlags,
+                            const AudioTimeStamp& inTimeStamp,
+                            UInt32 inNumberFrames);
+
+    virtual bool StreamFormatWritable(AudioUnitScope scope, AudioUnitElement element) { return true; }
+    virtual int GetNumCustomUIComponents() { return 1; }
+    virtual void GetUIComponentDescs(ComponentDescription* inDescArray);
+
+    void LoadPreset(int index);
+    void RandomizeAll();
+    td3mo_ppc::SequencerEngine& GetSequencer() { return seq_; }
+    const td3mo_ppc::TD3MOSynth& GetSynth() const { return synth_; }
+
+private:
+    void SyncParametersToDSP();
+
+    td3mo_ppc::TD3MOSynth synth_;
+    td3mo_ppc::SequencerEngine seq_;
+    std::vector<int> heldNotes_;
+    int currentPreset_;
+};
+
+#endif

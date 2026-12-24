@@ -1,0 +1,43 @@
+
+
+Dream ACiD v4.0 — Сборка для Mac OS X 10.5 Sorbet Leopard (PowerPC G4)
+Среда: Xcode 3.1.4 + Ableton Live 7.0.14
+
+1. Перенеси папку ppc_leopard на свой iBook G4.
+2. Открой Xcode 3.1.4 -> File -> New Project...
+Выбери шаблон: Audio Units -> Audio Unit Instrument
+Назови проект: DreamACiD
+3. Удали из проекта стандартные шаблонные .cpp / .h / .r файлы и добавь в него
+все файлы из папки ppc_leopard:
+	• TD3MODSP_PPC.hpp
+	• DreamACiD_Sequencer.hpp
+	• DreamACiD_AU.h
+	• DreamACiD_AU.cpp
+	• DreamACiD_View.h
+	• DreamACiD_View.cpp
+	• DreamACiD.r (добавь в Build Phase -> Rez / ResourceManager Resources)
+	• LSD.jpg (добавь в Copy Bundle Resources)
+4. В настройках проекта (Project -> Edit Project Settings -> Build):
+	• Architectures: Standard (32-bit Universal) или ppc (PowerPC G4 7450)
+	• Base SDK: Mac OS X 10.5
+	• C++ Language Dialect: C++98 (-std=c++98)
+	• Optimization Level: Fastest, Smallest (-Os) или -O3
+	• Header Search Paths:
+/Developer/Examples/CoreAudio/AudioUnits/AUPublic/AUBase
+/Developer/Examples/CoreAudio/AudioUnits/AUPublic/OtherBases
+/Developer/Examples/CoreAudio/AudioUnits/AUPublic/Utility
+/Developer/Examples/CoreAudio/AudioUnits/AUPublic/AUCarbonViewBase
+/Developer/Examples/CoreAudio/PublicUtility
+5. В Info.plist таргета пропиши:
+	• Bundle Identifier: com.scram.td3mo.audiounit
+	• AudioComponents:
+manufacturer: Scrm
+subtype: Td3m
+type: aumu
+version: 262144
+factoryFunction: DreamACiD_AUEntry
+6. Нажми Build (Cmd+B) и скопируй готовый DreamACiD.component в:
+~/Library/Audio/Plug-Ins/Components/
+7. Запусти Ableton Live 7.0.14 -> Preferences -> File/Folder -> Rescan Plug-Ins.
+В разделе Audio Units появится sCRAM -> Dream ACiD v4.0!
+=============================================================================
