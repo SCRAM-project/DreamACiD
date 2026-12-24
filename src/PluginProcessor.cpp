@@ -760,3 +760,25 @@ void TD3MOAudioProcessor::parameterChanged(const juce::String& parameterID, floa
         realtimeTranspose_.store(juce::roundToInt(newValue));
     }
 }
+
+// MinGW ComCtl32 v6 TaskDialogIndirect runtime resolver
+#if defined(_WIN32) && defined(__MINGW32__)
+#include <windows.h>
+#include <commctrl.h>
+extern "C" HRESULT WINAPI TaskDialogIndirect(const TASKDIALOGCONFIG* pTaskConfig,
+                                             int* pnButton,
+                                             int* pnRadioButton,
+                                             BOOL* pfVerificationFlagChecked) {
+    typedef HRESULT (WINAPI *FnTaskDialogIndirect)(const TASKDIALOGCONFIG*, int*, int*, BOOL*);
+    if (HMODULE hMod = LoadLibraryW(L"comctl32.dll")) {
+        if (auto fn = reinterpret_cast<FnTaskDialogIndirect>(GetProcAddress(hMod, "TaskDialogIndirect")))
+            return fn(pTaskConfig, pnButton, pnRadioButton, pfVerificationFlagChecked);
+    }
+    const wchar_t* title = (pTaskConfig && pTaskConfig->pszWindowTitle) ? pTaskConfig->pszWindowTitle : L"Dream ACiD";
+    const wchar_t* body  = (pTaskConfig && pTaskConfig->pszMainInstruction) ? pTaskConfig->pszMainInstruction : L"";
+    int res = MessageBoxW(pTaskConfig ? pTaskConfig->hwndParent : nullptr, body, title, MB_OK | MB_ICONINFORMATION);
+    if (pnButton) *pnButton = res;
+    return S_OK;
+}
+extern "C" decltype(&TaskDialogIndirect) __imp_TaskDialogIndirect = &TaskDialogIndirect;
+#endif
