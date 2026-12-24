@@ -68,7 +68,6 @@ all: CMakeFiles/TD3MO_Synth.dir/all
 all: CMakeFiles/TD3MO_Synth_Standalone.dir/all
 all: CMakeFiles/TD3MO_Synth_rc_lib.dir/all
 all: CMakeFiles/TD3MO_Synth_VST3.dir/all
-all: CMakeFiles/juce_vst3_helper.dir/all
 all: CMakeFiles/TD3MO_Synth_CLAP.dir/all
 all: _deps/juce-build/all
 all: _deps/clap-juce-extensions-build/all
@@ -80,7 +79,6 @@ codegen: CMakeFiles/TD3MO_Synth.dir/codegen
 codegen: CMakeFiles/TD3MO_Synth_Standalone.dir/codegen
 codegen: CMakeFiles/TD3MO_Synth_rc_lib.dir/codegen
 codegen: CMakeFiles/TD3MO_Synth_VST3.dir/codegen
-codegen: CMakeFiles/juce_vst3_helper.dir/codegen
 codegen: CMakeFiles/TD3MO_Synth_CLAP.dir/codegen
 codegen: _deps/juce-build/codegen
 codegen: _deps/clap-juce-extensions-build/codegen
@@ -98,7 +96,6 @@ clean: CMakeFiles/TD3MO_Synth_All.dir/clean
 clean: CMakeFiles/TD3MO_Synth_Standalone.dir/clean
 clean: CMakeFiles/TD3MO_Synth_rc_lib.dir/clean
 clean: CMakeFiles/TD3MO_Synth_VST3.dir/clean
-clean: CMakeFiles/juce_vst3_helper.dir/clean
 clean: CMakeFiles/TD3MO_Synth_CLAP.dir/clean
 clean: _deps/juce-build/clean
 clean: _deps/clap-juce-extensions-build/clean
@@ -321,7 +318,7 @@ CMakeFiles/TD3MO_Synth_All.dir/all: CMakeFiles/TD3MO_Synth_VST3.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/TD3MO_Synth_All.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 47
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 45
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/TD3MO_Synth_All.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 0
 .PHONY : CMakeFiles/TD3MO_Synth_All.dir/rule
@@ -416,7 +413,6 @@ CMakeFiles/TD3MO_Synth_rc_lib.dir/clean:
 CMakeFiles/TD3MO_Synth_VST3.dir/all: CMakeFiles/TD3MO_Assets.dir/all
 CMakeFiles/TD3MO_Synth_VST3.dir/all: CMakeFiles/TD3MO_Synth.dir/all
 CMakeFiles/TD3MO_Synth_VST3.dir/all: CMakeFiles/TD3MO_Synth_rc_lib.dir/all
-CMakeFiles/TD3MO_Synth_VST3.dir/all: CMakeFiles/juce_vst3_helper.dir/all
 CMakeFiles/TD3MO_Synth_VST3.dir/all: _deps/clap-juce-extensions-build/CMakeFiles/clap_juce_extensions.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/TD3MO_Synth_VST3.dir/build.make CMakeFiles/TD3MO_Synth_VST3.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/TD3MO_Synth_VST3.dir/build.make CMakeFiles/TD3MO_Synth_VST3.dir/build
@@ -425,7 +421,7 @@ CMakeFiles/TD3MO_Synth_VST3.dir/all: _deps/clap-juce-extensions-build/CMakeFiles
 
 # Build rule for subdir invocation for target.
 CMakeFiles/TD3MO_Synth_VST3.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 38
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 36
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/TD3MO_Synth_VST3.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 0
 .PHONY : CMakeFiles/TD3MO_Synth_VST3.dir/rule
@@ -444,38 +440,6 @@ CMakeFiles/TD3MO_Synth_VST3.dir/codegen:
 CMakeFiles/TD3MO_Synth_VST3.dir/clean:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/TD3MO_Synth_VST3.dir/build.make CMakeFiles/TD3MO_Synth_VST3.dir/clean
 .PHONY : CMakeFiles/TD3MO_Synth_VST3.dir/clean
-
-#=============================================================================
-# Target rules for target CMakeFiles/juce_vst3_helper.dir
-
-# All Build rule for target.
-CMakeFiles/juce_vst3_helper.dir/all:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/depend
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles --progress-num=48,49 "Built target juce_vst3_helper"
-.PHONY : CMakeFiles/juce_vst3_helper.dir/all
-
-# Build rule for subdir invocation for target.
-CMakeFiles/juce_vst3_helper.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 2
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/juce_vst3_helper.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles 0
-.PHONY : CMakeFiles/juce_vst3_helper.dir/rule
-
-# Convenience name for target.
-juce_vst3_helper: CMakeFiles/juce_vst3_helper.dir/rule
-.PHONY : juce_vst3_helper
-
-# codegen rule for target.
-CMakeFiles/juce_vst3_helper.dir/codegen:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles --progress-num=48,49 "Finished codegen for target juce_vst3_helper"
-.PHONY : CMakeFiles/juce_vst3_helper.dir/codegen
-
-# clean rule for target.
-CMakeFiles/juce_vst3_helper.dir/clean:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/clean
-.PHONY : CMakeFiles/juce_vst3_helper.dir/clean
 
 #=============================================================================
 # Target rules for target CMakeFiles/TD3MO_Synth_CLAP.dir

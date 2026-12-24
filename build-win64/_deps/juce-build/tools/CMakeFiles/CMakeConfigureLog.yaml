@@ -2004,3 +2004,149 @@ events:
         
       exitCode: 0
 ...
+
+---
+events:
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:73 (try_compile)"
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:128 (_juce_create_atomic_target)"
+      - "extras/Build/CMake/JUCEModuleSupport.cmake:57 (include)"
+      - "CMakeLists.txt:50 (include)"
+    directories:
+      source: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp"
+      binary: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_CXX_STDLIB_MODULES_JSON: ""
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "compile_result"
+      cached: true
+      stdout: |
+        Change Dir: '/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp'
+        
+        Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_72f59/fast
+        gmake[1]: вход в каталог «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp»
+        /usr/bin/gmake  -f CMakeFiles/cmTC_72f59.dir/build.make CMakeFiles/cmTC_72f59.dir/build
+        gmake[2]: вход в каталог «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp»
+        Building CXX object CMakeFiles/cmTC_72f59.dir/check_atomic_BWST31JJGxkOhnpk.cpp.o
+        /usr/bin/c++   -std=c++17 -o CMakeFiles/cmTC_72f59.dir/check_atomic_BWST31JJGxkOhnpk.cpp.o -c /home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_BWST31JJGxkOhnpk.cpp
+        Linking CXX executable cmTC_72f59
+        /usr/bin/cmake -E cmake_link_script CMakeFiles/cmTC_72f59.dir/link.txt --verbose=1
+        /usr/bin/c++ CMakeFiles/cmTC_72f59.dir/check_atomic_BWST31JJGxkOhnpk.cpp.o -o cmTC_72f59
+        gmake[2]: выход из каталога «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp»
+        gmake[1]: выход из каталога «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_U0PuafZGY3z13QSK/CMakeFiles/CMakeTmp»
+        
+      exitCode: 0
+...
+
+---
+events:
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:73 (try_compile)"
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:128 (_juce_create_atomic_target)"
+      - "extras/Build/CMake/JUCEModuleSupport.cmake:57 (include)"
+      - "CMakeLists.txt:50 (include)"
+    directories:
+      source: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_dlVULUL2BeWVJjbr/CMakeFiles/CMakeTmp"
+      binary: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_dlVULUL2BeWVJjbr/CMakeFiles/CMakeTmp"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_CXX_STDLIB_MODULES_JSON: ""
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "compile_result"
+      cached: true
+      stdout: |
+        Change Dir: '/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_dlVULUL2BeWVJjbr/CMakeFiles/CMakeTmp'
+        
+        Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_93062/fast
+        /usr/bin/gmake  -f CMakeFiles/cmTC_93062.dir/build.make CMakeFiles/cmTC_93062.dir/build
+        gmake[1]: вход в каталог «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_dlVULUL2BeWVJjbr/CMakeFiles/CMakeTmp»
+        Building CXX object CMakeFiles/cmTC_93062.dir/check_atomic_bI3gK3pmi0Px674n.cpp.o
+        /usr/bin/c++   -std=c++17 -o CMakeFiles/cmTC_93062.dir/check_atomic_bI3gK3pmi0Px674n.cpp.o -c /home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_bI3gK3pmi0Px674n.cpp
+        Linking CXX executable cmTC_93062
+        /usr/bin/cmake -E cmake_link_script CMakeFiles/cmTC_93062.dir/link.txt --verbose=1
+        /usr/bin/c++ CMakeFiles/cmTC_93062.dir/check_atomic_bI3gK3pmi0Px674n.cpp.o -o cmTC_93062
+        gmake[1]: выход из каталога «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_dlVULUL2BeWVJjbr/CMakeFiles/CMakeTmp»
+        
+      exitCode: 0
+...
+
+---
+events:
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:73 (try_compile)"
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:128 (_juce_create_atomic_target)"
+      - "extras/Build/CMake/JUCEModuleSupport.cmake:57 (include)"
+      - "CMakeLists.txt:50 (include)"
+    directories:
+      source: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_HHzb8zYVQSy3ChJ2/CMakeFiles/CMakeTmp"
+      binary: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_HHzb8zYVQSy3ChJ2/CMakeFiles/CMakeTmp"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_CXX_STDLIB_MODULES_JSON: ""
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "compile_result"
+      cached: true
+      stdout: |
+        Change Dir: '/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_HHzb8zYVQSy3ChJ2/CMakeFiles/CMakeTmp'
+        
+        Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_c1d23/fast
+        /usr/bin/gmake  -f CMakeFiles/cmTC_c1d23.dir/build.make CMakeFiles/cmTC_c1d23.dir/build
+        gmake[1]: вход в каталог «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_HHzb8zYVQSy3ChJ2/CMakeFiles/CMakeTmp»
+        Building CXX object CMakeFiles/cmTC_c1d23.dir/check_atomic_iyaUFgcwM9BpyUjg.cpp.o
+        /usr/bin/c++   -std=c++17 -o CMakeFiles/cmTC_c1d23.dir/check_atomic_iyaUFgcwM9BpyUjg.cpp.o -c /home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_iyaUFgcwM9BpyUjg.cpp
+        Linking CXX executable cmTC_c1d23
+        /usr/bin/cmake -E cmake_link_script CMakeFiles/cmTC_c1d23.dir/link.txt --verbose=1
+        /usr/bin/c++ CMakeFiles/cmTC_c1d23.dir/check_atomic_iyaUFgcwM9BpyUjg.cpp.o -o cmTC_c1d23
+        gmake[1]: выход из каталога «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_HHzb8zYVQSy3ChJ2/CMakeFiles/CMakeTmp»
+        
+      exitCode: 0
+...
+
+---
+events:
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:73 (try_compile)"
+      - "extras/Build/CMake/JUCECheckAtomic.cmake:128 (_juce_create_atomic_target)"
+      - "extras/Build/CMake/JUCEModuleSupport.cmake:57 (include)"
+      - "CMakeLists.txt:50 (include)"
+    directories:
+      source: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_LLWiK0OT6aAfgZgL/CMakeFiles/CMakeTmp"
+      binary: "/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_LLWiK0OT6aAfgZgL/CMakeFiles/CMakeTmp"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_CXX_STDLIB_MODULES_JSON: ""
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "compile_result"
+      cached: true
+      stdout: |
+        Change Dir: '/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_LLWiK0OT6aAfgZgL/CMakeFiles/CMakeTmp'
+        
+        Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_76ced/fast
+        /usr/bin/gmake  -f CMakeFiles/cmTC_76ced.dir/build.make CMakeFiles/cmTC_76ced.dir/build
+        gmake[1]: вход в каталог «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_LLWiK0OT6aAfgZgL/CMakeFiles/CMakeTmp»
+        Building CXX object CMakeFiles/cmTC_76ced.dir/check_atomic_TnMg3BImpmLB7nN6.cpp.o
+        /usr/bin/c++   -std=c++17 -o CMakeFiles/cmTC_76ced.dir/check_atomic_TnMg3BImpmLB7nN6.cpp.o -c /home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_TnMg3BImpmLB7nN6.cpp
+        Linking CXX executable cmTC_76ced
+        /usr/bin/cmake -E cmake_link_script CMakeFiles/cmTC_76ced.dir/link.txt --verbose=1
+        /usr/bin/c++ CMakeFiles/cmTC_76ced.dir/check_atomic_TnMg3BImpmLB7nN6.cpp.o -o cmTC_76ced
+        gmake[1]: выход из каталога «/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/check_atomic_dir_LLWiK0OT6aAfgZgL/CMakeFiles/CMakeTmp»
+        
+      exitCode: 0
+...

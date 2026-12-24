@@ -241,19 +241,6 @@ TD3MO_Synth_VST3/fast:
 .PHONY : TD3MO_Synth_VST3/fast
 
 #=============================================================================
-# Target rules for targets named juce_vst3_helper
-
-# Build rule for target.
-juce_vst3_helper: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 juce_vst3_helper
-.PHONY : juce_vst3_helper
-
-# fast build rule for target.
-juce_vst3_helper/fast:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/build
-.PHONY : juce_vst3_helper/fast
-
-#=============================================================================
 # Target rules for targets named TD3MO_Synth_CLAP
 
 # Build rule for target.
@@ -395,30 +382,6 @@ build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.s: build/_dep
 build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/TD3MO_Synth.dir/build.make CMakeFiles/TD3MO_Synth.dir/build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.cpp.s
 .PHONY : build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.cpp.s
-
-build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.obj: build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.obj
-.PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.obj
-
-# target to build an object file
-build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.obj:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.obj
-.PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.obj
-
-build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.i: build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.i
-.PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.i
-
-# target to preprocess a source file
-build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.i
-.PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.i
-
-build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.s: build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.s
-.PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.s
-
-# target to generate assembly for a file
-build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.s
-.PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.s
 
 build/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.obj: build/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.cpp.obj
 .PHONY : build/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.obj
@@ -1065,7 +1028,6 @@ help:
 	@echo "... TD3MO_Synth_VST3"
 	@echo "... TD3MO_Synth_rc_lib"
 	@echo "... clap_juce_extensions"
-	@echo "... juce_vst3_helper"
 	@echo "... TD3MO_Synth_artefacts/JuceLibraryCode/TD3MO_Synth_resources.res"
 	@echo "... build/_deps/clap-juce-extensions-src/src/wrapper/clap-juce-wrapper.obj"
 	@echo "... build/_deps/clap-juce-extensions-src/src/wrapper/clap-juce-wrapper.i"
@@ -1079,9 +1041,6 @@ help:
 	@echo "... build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.obj"
 	@echo "... build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.i"
 	@echo "... build/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.s"
-	@echo "... build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.obj"
-	@echo "... build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.i"
-	@echo "... build/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.s"
 	@echo "... build/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.obj"
 	@echo "... build/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.i"
 	@echo "... build/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.s"

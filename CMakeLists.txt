@@ -35,17 +35,24 @@ FetchContent_MakeAvailable(clap-juce-extensions)
 
 juce_add_binary_data(TD3MO_Assets SOURCES assets/LSD.jpg)
 
+if(CMAKE_CROSSCOMPILING)
+    set(DO_COPY_PLUGIN FALSE)
+else()
+    set(DO_COPY_PLUGIN TRUE)
+endif()
+
 juce_add_plugin(TD3MO_Synth
+    COPY_PLUGIN_AFTER_BUILD ${DO_COPY_PLUGIN}
     COMPANY_NAME "sCRAM"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT TRUE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD TRUE
     PLUGIN_MANUFACTURER_CODE Scrm
     PLUGIN_CODE Td3m
     FORMATS VST3 Standalone
+    VST3_AUTO_MANIFEST FALSE
     PRODUCT_NAME "Dream ACiD"
 )
 
@@ -87,7 +94,7 @@ if(WIN32 AND MINGW)
     target_link_libraries(TD3MO_Synth PRIVATE
         imm32 comctl32 dwmapi dxgi d3d11 d2d1 dcomp dwrite
         wininet ws2_32 dbghelp winmm shlwapi version uuid
-        ole32 oleaut32 gdi32 user32 shell32 advapi32
+        ole32 oleaut32 gdi32 user32 shell32 advapi32 ksguid ksuser
         -static-libgcc -static-libstdc++ -Wl,-Bstatic -l:libwinpthread.a -Wl,-Bdynamic
     )
 endif()

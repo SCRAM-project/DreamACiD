@@ -4,7 +4,6 @@
 /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/TD3MO_Synth_Standalone.dir
 /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/TD3MO_Synth_rc_lib.dir
 /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/TD3MO_Synth_VST3.dir
-/home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/juce_vst3_helper.dir
 /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/TD3MO_Synth_CLAP.dir
 /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/edit_cache.dir
 /home/scram/Projects/TD3MO_Synth/build-win64/CMakeFiles/rebuild_cache.dir
