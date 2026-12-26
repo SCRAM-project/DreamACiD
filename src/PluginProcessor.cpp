@@ -44,6 +44,7 @@ apvts(*this, nullptr, "PARAMETERS", createParameterLayout()) {
     pDelayFb_     = apvts.getRawParameterValue("delayFb");
     pReverbMix_  = apvts.getRawParameterValue("reverbMix");
     pReverbSize_ = apvts.getRawParameterValue("reverbSize");
+    pStepSkip_   = apvts.getRawParameterValue("stepSkipMode");
 
     for (int i = 0; i < 3; ++i) {
         pModDest_[i] = apvts.getRawParameterValue("modDest" + juce::String(i + 1));
@@ -145,6 +146,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TD3MOAudioProcessor::createP
             juce::ParameterID{"reverbMix", 1}, "FDN Reverb Mix", 0.0f, 1.0f, 0.0f));
         params.push_back(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{"reverbSize", 1}, "FDN Reverb Size", 0.0f, 1.0f, 0.68f));
+        params.push_back(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID{"stepSkipMode", 1}, "Step Skip Mode",
+            juce::StringArray{"ODD MUTE", "ALL STEPS", "EVEN MUTE"}, 1));
 
         params.push_back(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{"transpose", 1}, "Transpose",
@@ -239,6 +243,7 @@ bool TD3MOAudioProcessor::deleteUserPreset(int index) {
 }
 
 void TD3MOAudioProcessor::loadFactoryPreset(int index) {
+    currentPresetIndex_ = index;
     if (isUserPreset(index)) {
         const int uIdx = index - static_cast<int>(presets_.size());
         if (auto xml = juce::XmlDocument::parse(userPresetFiles_[uIdx])) {
@@ -416,7 +421,7 @@ void TD3MOAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock
     externalMidiHoldSamples_ = 0;
     seqNoteGateOpen_ = false;
     prevStepSlide_ = false;
-    seqRunning_.store(false, std::memory_order_relaxed);
+    synth_.allNotesOff();
     currentStep_.store(-1, std::memory_order_relaxed);
     gateActive_.store(false, std::memory_order_relaxed);
     accentActive_.store(false, std::memory_order_relaxed);
@@ -563,7 +568,9 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
                 if (!heldNotes_.empty() || externalMidiHoldSamples_ > 0) {
                     // Live MIDI from DAW track / ABL3 has priority over internal sequencer
-                } else if (st.gate) {
+                } else if (st.gate && !((pStepSkip_ != nullptr) &&
+                    ((int(pStepSkip_->load()) == 0 && (stepIdx % 2) == 0) ||
+                     (int(pStepSkip_->load()) == 2 && (stepIdx % 2) == 1)))) {
                     const int tr = realtimeTranspose_.load();
                     const int midiNote = std::clamp(root + st.octave * 12 + st.note + tr, 0, 127);
                     const float vel = st.accent ? 0.95f : 0.58f;
@@ -718,6 +725,7 @@ void TD3MOAudioProcessor::getStateInformation(juce::MemoryBlock& destData) {
         }
     }
     state.setProperty("seqData", seqStr, nullptr);
+        state.setProperty("presetIdx", currentPresetIndex_, nullptr);
 
     auto xml = state.createXml();
     copyXmlToBinary(*xml, destData);

@@ -194,6 +194,7 @@ private:
     std::atomic<float>* pDelayFb_     = nullptr;
     std::atomic<float>* pReverbMix_  = nullptr;
     std::atomic<float>* pReverbSize_ = nullptr;
+    std::atomic<float>* pStepSkip_   = nullptr;
     std::atomic<float>* pModDest_[3]  = { nullptr, nullptr, nullptr };
     std::atomic<float>* pModAmt_[3]   = { nullptr, nullptr, nullptr };
 

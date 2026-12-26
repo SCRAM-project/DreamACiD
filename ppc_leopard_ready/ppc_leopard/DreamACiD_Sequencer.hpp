@@ -45,7 +45,7 @@ public:
     enum { kMaxSteps = 64, kNumPresets = 12 };
 
     SequencerEngine()
-        : patternLength_(16), scaleIndex_(0), currentStep_(-1),
+        : patternLength_(16), scaleIndex_(0), stepSkipMode_(1), currentStep_(-1),
           seqRunning_(false), hostSync_(true), internalBpm_(135.0f),
           rootNote_(36), gateLength_(0.55f), transpose_(0),
           sampleRate_(44100.0), samplePhase_(0.0), wasRunning_(false),
@@ -196,7 +196,8 @@ public:
         if (stepIdx != currentStep_) {
             currentStep_ = stepIdx;
             const SeqStep& st = steps_[stepIdx];
-            if (st.gate) {
+            const bool skipStep = (stepSkipMode_ == 0 && (stepIdx % 2) == 0) || (stepSkipMode_ == 2 && (stepIdx % 2) == 1);
+            if (st.gate && !skipStep) {
                 const int midiNote = clampi(rootNote_ + st.octave * 12 + st.note + transpose_, 0, 127);
                 const float vel = st.accent ? 0.95f : 0.58f;
                 const bool doSlide = prevSlide_ && noteGateOpen_;
@@ -234,6 +235,7 @@ return static_cast<int>((rngState_ >> 8) % static_cast<unsigned int>(maxExclusiv
 SeqStep steps_[kMaxSteps];
 int patternLength_;
 int scaleIndex_;
+int stepSkipMode_;
 int currentStep_;
 bool seqRunning_;
 bool hostSync_;

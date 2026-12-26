@@ -184,5 +184,9 @@ private:
     juce::TextButton aboutBtn_ { "ABOUT" };
     int skinMode_ = 0;
     void drawOscilloscope(juce::Graphics& g, juce::Rectangle<float> area);
+    void updateSkipButtons();
+    juce::TextButton skipOddBtn_  { "ODD" };
+    juce::TextButton skipAllBtn_  { "ALL" };
+    juce::TextButton skipEvenBtn_ { "EVEN" };
     void applySkinColors();
 };

@@ -350,7 +350,8 @@ TD3MOAudioProcessorEditor::TD3MOAudioProcessorEditor(TD3MOAudioProcessor& p)
         if (idx >= 0) {
             audioProcessor.loadFactoryPreset(idx);
             syncSequencerControlsFromProcessor();
-            refreshStepColumns();
+            updateSkipButtons();
+    refreshStepColumns();
             delPresetBtn_.setEnabled(audioProcessor.isUserPreset(idx));
         }
     };
@@ -472,13 +473,38 @@ midiOutBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff25272e)
 midiOutBtn_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffb5179e));
 midiOutBtn_.onClick = [this] { audioProcessor.setMidiOutEnabled(midiOutBtn_.getToggleState()); };
 addAndMakeVisible(midiOutBtn_);
-for (int i = 0; i < 11; ++i) skinBox_.addItem(kSkins[i].name, i + 1);
-    skinBox_.setSelectedId(1, juce::dontSendNotification);
-    skinBox_.onChange = [this] { skinMode_ = std::clamp(skinBox_.getSelectedId() - 1, 0, 10); applySkinColors(); repaint(); };
+auto getSkinPrefs = []() {
+        juce::PropertiesFile::Options opts;
+        opts.applicationName = "DreamACiD";
+        opts.folderName = "DreamACiD";
+        opts.filenameSuffix = ".settings";
+        return std::make_unique<juce::PropertiesFile>(opts);
+    };
+    if (auto pf = getSkinPrefs())
+        skinMode_ = std::clamp(pf->getIntValue("defaultSkin", 0), 0, 10);
+
+    for (int i = 0; i < 11; ++i) skinBox_.addItem(kSkins[i].name, i + 1);
+    skinBox_.addSeparator();
+    skinBox_.addItem("* SAVE DEFAULT", 12);
+    skinBox_.setSelectedId(skinMode_ + 1, juce::dontSendNotification);
+    skinBox_.onChange = [this, getSkinPrefs] {
+        int sel = skinBox_.getSelectedId();
+        if (sel == 12) {
+            if (auto pf = getSkinPrefs()) {
+                pf->setValue("defaultSkin", skinMode_);
+                pf->saveIfNeeded();
+            }
+            skinBox_.setSelectedId(skinMode_ + 1, juce::dontSendNotification);
+            return;
+        }
+        skinMode_ = std::clamp(sel - 1, 0, 10);
+        applySkinColors();
+        repaint();
+    };
     addAndMakeVisible(skinBox_);
     addAndMakeVisible(aboutBtn_);
 aboutBtn_.onClick = [this] {
-auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.3  //  sCRAM pROJECT"));
+auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.4  //  sCRAM pROJECT"));
 auto msg   = juce::String(juce::CharPointer_UTF8(
 "Сделано в России с любовью, sCRAM pROJECT (c) 2027\n\n"
 "(посвящается моей единственной и не повторимой женщине - Карине!)"
@@ -516,6 +542,22 @@ transposeSlider_.setDoubleClickReturnValue(true, 0.0);
 transposeSlider_.textFromValueFunction = [](double val) { return "TR:" + juce::String(int(std::round(val))); };
 addAndMakeVisible(transposeSlider_);
 addAndMakeVisible(midiDragBtn_);
+    auto setSkipMode = [this](int mode) {
+        if (auto* p = audioProcessor.apvts.getParameter("stepSkipMode")) {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost(float(mode) / 2.0f);
+            p->endChangeGesture();
+        }
+        updateSkipButtons();
+        refreshStepColumns();
+    };
+    skipOddBtn_.onClick  = [setSkipMode] { setSkipMode(0); };
+    skipAllBtn_.onClick  = [setSkipMode] { setSkipMode(1); };
+    skipEvenBtn_.onClick = [setSkipMode] { setSkipMode(2); };
+    addAndMakeVisible(skipOddBtn_);
+    addAndMakeVisible(skipAllBtn_);
+    addAndMakeVisible(skipEvenBtn_);
+    updateSkipButtons();
 bpmSlider_.setSliderStyle(juce::Slider::LinearBar);
 bpmSlider_.setRange(40.0, 260.0, 0.5);
 bpmSlider_.setValue(audioProcessor.getInternalBpm(), juce::dontSendNotification);
@@ -832,9 +874,9 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
     g.drawRoundedRectangle(badgeArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.2f);
     g.setColour(juce::Colour(th.scopeTrace).withAlpha(0.45f));
     g.setFont(juce::FontOptions(23.0f, juce::Font::bold));
-    g.drawText("Dream ACiD v4.3", 23, 17, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v4.4", 23, 17, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(0xfffefefe));
-    g.drawText("Dream ACiD v4.3", 22, 16, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v4.4", 22, 16, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(th.scopeTrace));
     g.setFont(juce::FontOptions(10.2f, juce::Font::bold));
     g.drawText("for True sPACE tRAVELERS", 18, 39, 269, 14, juce::Justification::centred);
@@ -1002,17 +1044,20 @@ knobs_[26].slider->setBounds(colX(6, knobW), fxY + 15, knobW, 62);
 knobs_[27].label->setBounds(colX(7, knobW), fxY + 2, knobW, 13);
 knobs_[27].slider->setBounds(colX(7, knobW), fxY + 15, knobW, 62);
 const int seqTopY = 510;
-runStopBtn_.setBounds(consoleX, seqTopY, 82, 24);
-hostSyncBtn_.setBounds(consoleX + 86, seqTopY, 76, 24);
-bpmSlider_.setBounds(consoleX + 166, seqTopY, 76, 24);
-rootBox_.setBounds(consoleX + 246, seqTopY, 56, 24);
-gateSlider_.setBounds(consoleX + 306, seqTopY, 48, 24);
-lengthBar_.setBounds(consoleX + 358, seqTopY, 114, 24);
+runStopBtn_.setBounds(consoleX, seqTopY, 74, 24);
+hostSyncBtn_.setBounds(consoleX + 77, seqTopY, 68, 24);
+bpmSlider_.setBounds(consoleX + 148, seqTopY, 66, 24);
+rootBox_.setBounds(consoleX + 217, seqTopY, 50, 24);
+gateSlider_.setBounds(consoleX + 270, seqTopY, 44, 24);
+lengthBar_.setBounds(consoleX + 317, seqTopY, 84, 24);
 for (size_t pIdx = 0; pIdx < 4; ++pIdx) {
-pageBtns_[pIdx].setBounds(consoleX + 476 + int(pIdx) * 34, seqTopY, 32, 24);
+    pageBtns_[pIdx].setBounds(consoleX + 404 + int(pIdx) * 31, seqTopY, 29, 24);
 }
-followBtn_.setBounds(consoleX + 616, seqTopY, 58, 24);
-midiOutBtn_.setBounds(consoleX + 678, seqTopY, 64, 24);
+skipOddBtn_.setBounds(consoleX + 531, seqTopY, 31, 24);
+skipAllBtn_.setBounds(consoleX + 562, seqTopY, 30, 24);
+skipEvenBtn_.setBounds(consoleX + 592, seqTopY, 34, 24);
+followBtn_.setBounds(consoleX + 630, seqTopY, 52, 24);
+midiOutBtn_.setBounds(consoleX + 685, seqTopY, 58, 24);
 midiDragBtn_.setBounds(consoleX + 746, seqTopY, consoleW - 746, 24);
 // 16 Visible Step Columns
 const int colW = consoleW / 16;
@@ -1112,6 +1157,18 @@ void TD3MOAudioProcessorEditor::applySkinColors() {
             lbl->setColour(juce::Label::outlineColourId, trOut);
         }
     }
+}
+
+void TD3MOAudioProcessorEditor::updateSkipButtons() {
+    int mode = 1;
+    if (auto* p = audioProcessor.apvts.getRawParameterValue("stepSkipMode"))
+        mode = int(p->load());
+    skipOddBtn_.setColour(juce::TextButton::buttonColourId,  mode == 0 ? juce::Colour(0xffe63946) : juce::Colour(0xff23262f));
+    skipAllBtn_.setColour(juce::TextButton::buttonColourId,  mode == 1 ? juce::Colour(0xff2a9d8f) : juce::Colour(0xff23262f));
+    skipEvenBtn_.setColour(juce::TextButton::buttonColourId, mode == 2 ? juce::Colour(0xffe63946) : juce::Colour(0xff23262f));
+    skipOddBtn_.setColour(juce::TextButton::textColourOffId,  juce::Colours::white);
+    skipAllBtn_.setColour(juce::TextButton::textColourOffId,  juce::Colours::white);
+    skipEvenBtn_.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
 }
 
 void TD3MOAudioProcessorEditor::refreshStepColumns() {

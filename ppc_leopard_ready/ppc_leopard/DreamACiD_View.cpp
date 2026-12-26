@@ -182,6 +182,19 @@ DreamACiD_View::DreamACiD_View(AudioUnitCarbonView auv)
       currentPage_(0), skinMode_(0), presetIdx_(0), sizeMode_(0), animPhase_(0.0f), vuLevel_(0.0f) {
     for (int i = 0; i < 6; ++i) flashTimers_[i] = 0.0f;
     for (int i = 0; i < 16; ++i) stepGlow_[i] = 0.0f;
+    {
+        const char* home = std::getenv("HOME");
+        if (home) {
+            char sp[512];
+            std::snprintf(sp, sizeof(sp), "%s/Library/Preferences/com.scram.dreamacid.skin", home);
+            std::FILE* f = std::fopen(sp, "r");
+            if (f) {
+                int saved = 0;
+                if (std::fscanf(f, "%d", &saved) == 1 && saved >= 0 && saved < 11) skinMode_ = saved;
+                std::fclose(f);
+            }
+        }
+    }
     BuildLayout();
 }
 
@@ -493,6 +506,7 @@ void DreamACiD_View::BuildLayout() {
 OSStatus DreamACiD_View::CreateUI(Float32 inXOffset, Float32 inYOffset) {
     UInt32 propSize = sizeof(DreamACiD_AU*);
     AudioUnitGetProperty(GetEditAudioUnit(), 'DrAc', kAudioUnitScope_Global, 0, &auPtr_, &propSize);
+    if (auPtr_) presetIdx_ = auPtr_->GetCurrentPreset();
     LoadArtImage();
 
     Rect bounds;
@@ -605,7 +619,7 @@ void DreamACiD_View::Draw(CGContextRef ctx, int width, int height) {
 
     DrawBox(ctx, 11, 14, 182, 44, 0.04f, 0.045f, 0.06f, 0.86f);
     DrawBorder(ctx, 11, 14, 182, 44, th.trR, th.trG, th.trB, 0.9f, 1.2f);
-    DrawLabel(ctx, "Dream ACiD v4.3 PPC", 14, 18, 14.5f, 1.0f, 1.0f, 1.0f);
+    DrawLabel(ctx, "Dream ACiD v4.4 PPC", 14, 18, 14.5f, 1.0f, 1.0f, 1.0f);
     DrawLabel(ctx, "sCRAM pROJECT (c) 2027", 14, 38, 9.0f, th.trR, th.trG, th.trB);
 
     const float rx = 202.0f;
@@ -674,9 +688,12 @@ void DreamACiD_View::Draw(CGContextRef ctx, int width, int height) {
     static const char* kSizeLabels[3] = { "100%", "90%", "80%" };
     DrawBox(ctx, rx + 644, 16, 56, 26, 0.16f, 0.18f, 0.22f, 1.0f);
     DrawLabel(ctx, kSizeLabels[sizeMode_ % 3], rx + 656, 22, 11.0f, 0.95f, 0.85f, 0.40f);
-    DrawBox(ctx, rx + 706, 16, 62, 26, th.boxR, th.boxG, th.boxB, 1.0f);
-    DrawBorder(ctx, rx + 706, 16, 62, 26, th.brdR, th.brdG, th.brdB, 1.0f, 1.0f);
-    DrawLabel(ctx, th.name, rx + 709, 23, 8.5f, th.txtR, th.txtG, th.txtB);
+    DrawBox(ctx, rx + 704, 16, 48, 26, th.boxR, th.boxG, th.boxB, 1.0f);
+    DrawBorder(ctx, rx + 704, 16, 48, 26, th.brdR, th.brdG, th.brdB, 1.0f, 1.0f);
+    DrawLabel(ctx, th.name, rx + 706, 23, 7.5f, th.txtR, th.txtG, th.txtB);
+    DrawBox(ctx, rx + 754, 16, 16, 26, flashTimers_[6] * 0.90f, 0.25f + flashTimers_[6] * 0.70f, 0.20f, 1.0f);
+    DrawBorder(ctx, rx + 754, 16, 16, 26, 0.45f, 0.85f, 0.45f, 1.0f, 1.0f);
+    DrawLabel(ctx, "S", rx + 758, 22, 9.5f, 1.0f, 1.0f, 1.0f);
 
     for (int i = 0; i < 28; ++i) {
         const KnobRect& k = knobs_[i];
@@ -730,19 +747,34 @@ DrawLabel(ctx, "RUN/STOP", rx + 16, 473, 10.0f, 1.0f, 1.0f, 1.0f);
 DrawBox(ctx, rx + 90, 468, 76, 22, seq.hostSync_ ? 0.85f : 0.16f, seq.hostSync_ ? 0.28f : 0.17f, 0.0f, 1.0f);
 DrawLabel(ctx, "HOST SYNC", rx + 98, 473, 10.0f, 1.0f, 1.0f, 1.0f);
 
-DrawBox(ctx, rx + 174, 468, 92, 22, 0.06f, 0.07f, 0.09f, 1.0f);
-DrawBorder(ctx, rx + 174, 468, 92, 22, 0.24f, 0.28f, 0.34f, 1.0f, 1.0f);
+DrawBox(ctx, rx + 172, 468, 64, 22, 0.06f, 0.07f, 0.09f, 1.0f);
+DrawBorder(ctx, rx + 172, 468, 64, 22, 0.24f, 0.28f, 0.34f, 1.0f, 1.0f);
 float lfoVal = auPtr_->GetSynth().getLfoOutput();
 float lfoNorm = td3mo_ppc::clampf(0.5f + 0.5f * lfoVal, 0.0f, 1.0f);
-DrawLabel(ctx, "LFO", rx + 179, 473, 9.0f, 0.70f, 0.75f, 0.82f);
-DrawBox(ctx, rx + 202, 474, 58, 10, 0.12f, 0.14f, 0.18f, 1.0f);
-DrawBox(ctx, rx + 202 + lfoNorm * 48.0f, 473, 10, 12, 0.0f, 0.75f, 1.0f, 1.0f);
+DrawLabel(ctx, "LFO", rx + 175, 473, 8.5f, 0.70f, 0.75f, 0.82f);
+DrawBox(ctx, rx + 195, 474, 37, 10, 0.12f, 0.14f, 0.18f, 1.0f);
+DrawBox(ctx, rx + 195 + lfoNorm * 29.0f, 473, 8, 12, 0.0f, 0.75f, 1.0f, 1.0f);
 
-static const char* kScaleNames[5] = { "SCALE: PHRYGIAN", "SCALE: LOCRIAN", "SCALE: HIJAZ", "SCALE: CHROM", "SCALE: MINOR" };
+static const char* kScaleNames[5] = { "PHRYGIAN", "LOCRIAN", "HIJAZ", "CHROM", "MINOR" };
 const int scIdx = td3mo_ppc::clampi(seq.scaleIndex_, 0, 4);
-DrawBox(ctx, rx + 272, 468, 140, 22, 0.14f, 0.17f, 0.24f, 1.0f);
-DrawBorder(ctx, rx + 272, 468, 140, 22, 0.35f, 0.65f, 0.95f, 1.0f, 1.0f);
-DrawLabel(ctx, kScaleNames[scIdx], rx + 279, 473, 9.5f, 0.95f, 0.96f, 1.0f);
+DrawBox(ctx, rx + 240, 468, 84, 22, 0.14f, 0.17f, 0.24f, 1.0f);
+DrawBorder(ctx, rx + 240, 468, 84, 22, 0.35f, 0.65f, 0.95f, 1.0f, 1.0f);
+DrawLabel(ctx, kScaleNames[scIdx], rx + 246, 473, 8.8f, 0.95f, 0.96f, 1.0f);
+
+{
+    static const char* kSkipNames[3] = { "ODD", "ALL", "EVEN" };
+    const int sk = td3mo_ppc::clampi(seq.stepSkipMode_, 0, 2);
+    for (int m = 0; m < 3; ++m) {
+        const float bx = rx + 328.0f + m * 29.0f;
+        const bool active = (sk == m);
+        DrawBox(ctx, bx, 468.0f, 28.0f, 22.0f,
+                active ? ((m == 1) ? 0.16f : 0.90f) : 0.14f,
+                active ? ((m == 1) ? 0.62f : 0.22f) : 0.15f,
+                active ? ((m == 1) ? 0.56f : 0.26f) : 0.18f, 1.0f);
+        DrawBorder(ctx, bx, 468.0f, 28.0f, 22.0f, 0.45f, 0.50f, 0.58f, 1.0f, 1.0f);
+        DrawLabel(ctx, kSkipNames[m], bx + (m == 2 ? 3.0f : 5.0f), 473.0f, 8.2f, 1.0f, 1.0f, 1.0f);
+    }
+}
 for (int p = 0; p < 4; ++p) {
 const float px = rx + 420 + p * 44;
 DrawBox(ctx, px, 468, 40, 22, (currentPage_ == p) ? 1.0f : 0.15f, (currentPage_ == p) ? 0.33f : 0.16f, 0.0f, 1.0f);
@@ -783,8 +815,9 @@ DrawLabel(ctx, kNotes[td3mo_ppc::clampi(st.note, 0, 11)], sx + 12, 517, 10.5f, 1
 DrawBox(ctx, sx, 538, sw, 20, 0.15f, 0.16f, 0.20f, 1.0f);
 DrawLabel(ctx, st.octave > 0 ? "+1" : (st.octave < 0 ? "-1" : "0"), sx + 14, 542, 10.0f, 0.9f, 0.9f, 0.9f);
 // Gate
-DrawBox(ctx, sx, 560, sw, 22, st.gate ? 0.0f : 0.12f, st.gate ? 0.60f : 0.13f, st.gate ? 0.26f : 0.16f, 1.0f);
-DrawLabel(ctx, "G", sx + 13, 564, 11.0f, 1.0f, 1.0f, 1.0f);
+const bool isSk = (seq.stepSkipMode_ == 0 && (sIdx % 2) == 0) || (seq.stepSkipMode_ == 2 && (sIdx % 2) == 1);
+DrawBox(ctx, sx, 560, sw, 22, st.gate ? (isSk ? 0.28f : 0.0f) : 0.12f, st.gate ? (isSk ? 0.14f : 0.60f) : 0.13f, st.gate ? (isSk ? 0.16f : 0.26f) : 0.16f, 1.0f);
+DrawLabel(ctx, (st.gate && isSk) ? "X" : "G", sx + 13, 564, 11.0f, 1.0f, 1.0f, 1.0f);
 // Accent
 DrawBox(ctx, sx, 586, sw, 22, st.accent ? 1.0f : 0.12f, st.accent ? 0.33f : 0.13f, st.accent ? 0.0f : 0.16f, 1.0f);
 DrawLabel(ctx, "A", sx + 13, 590, 11.0f, 1.0f, 1.0f, 1.0f);
@@ -819,8 +852,16 @@ ExportMidiPattern();
 } else if (x >= rx + 644 && x <= rx + 700) {
 sizeMode_ = (sizeMode_ + (rightClick ? 2 : 1)) % 3;
 ApplyWindowSize();
-} else if (x >= rx + 706 && x <= rx + 766) {
+} else if (x >= rx + 704 && x <= rx + 752) {
 skinMode_ = (skinMode_ + (rightClick ? 10 : 1)) % 11;
+} else if (x >= rx + 754 && x <= rx + 772) {
+const char* home = std::getenv("HOME");
+if (home) {
+    char sp[512];
+    std::snprintf(sp, sizeof(sp), "%s/Library/Preferences/com.scram.dreamacid.skin", home);
+    std::FILE* f = std::fopen(sp, "w");
+    if (f) { std::fprintf(f, "%d\n", skinMode_); std::fclose(f); flashTimers_[6] = 1.0f; }
+}
 }
 if (IsCompositWindow()) HIViewSetNeedsDisplay(canvasView_, true); else Draw1Control(canvasView_);
 return;
@@ -839,7 +880,10 @@ td3mo_ppc::SequencerEngine& seq = auPtr_->GetSequencer();
 if (y <= 502) {
 if (x >= rx + 4 && x <= rx + 86) seq.seqRunning_ = !seq.seqRunning_;
 else if (x >= rx + 88 && x <= rx + 170) { seq.hostSync_ = !seq.hostSync_; if (seq.hostSync_) seq.seqRunning_ = true; }
-else if (x >= rx + 272 && x <= rx + 412) { seq.scaleIndex_ = (seq.scaleIndex_ + (rightClick ? 4 : 1)) % 5; }
+else if (x >= rx + 240 && x <= rx + 324) { seq.scaleIndex_ = (seq.scaleIndex_ + (rightClick ? 4 : 1)) % 5; }
+else if (x >= rx + 328 && x <= rx + 356) { seq.stepSkipMode_ = 0; }
+else if (x >= rx + 357 && x <= rx + 385) { seq.stepSkipMode_ = 1; }
+else if (x >= rx + 386 && x <= rx + 415) { seq.stepSkipMode_ = 2; }
 else if (x >= rx + 600.0f && x <= rx + 766.0f) {
 if (rightClick) {
 int cur = seq.patternLength_;

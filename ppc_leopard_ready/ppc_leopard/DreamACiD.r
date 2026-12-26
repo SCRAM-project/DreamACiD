@@ -4,7 +4,7 @@
 #define COMP_TYPE     kAudioUnitType_MusicDevice
 #define COMP_SUBTYPE  'Td3m'
 #define COMP_MANUF    'Scrm'
-#define VERSION       0x00040300
+#define VERSION       0x00040400
 #define NAME          "sCRAM: Dream ACiD v4.3"
 #define DESCRIPTION   "Dream ACiD v4.3 TD-3-MO Acid & DarkPsy Synthesizer (PPC)"
 #define ENTRY_POINT   "DreamACiD_AUEntry"
@@ -20,7 +20,7 @@
 #define COMP_TYPE     kAudioUnitCarbonViewComponentType
 #define COMP_SUBTYPE  'Td3m'
 #define COMP_MANUF    'Scrm'
-#define VERSION       0x00040300
+#define VERSION       0x00040400
 #define NAME          "sCRAM: Dream ACiD v4.3 View"
 #define DESCRIPTION   "Dream ACiD v4.3 Quartz 2D Carbon View"
 #define ENTRY_POINT   "DreamACiD_ViewEntry"
