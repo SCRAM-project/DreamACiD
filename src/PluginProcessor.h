@@ -144,6 +144,7 @@ private:
     double samplePhase_ = 0.0;
     bool wasRunning_ = false;
     int activeSeqMidiNote_ = -1;
+    int externalMidiHoldSamples_ = 0;
     bool seqNoteGateOpen_ = false;
     bool prevStepSlide_ = false;
 

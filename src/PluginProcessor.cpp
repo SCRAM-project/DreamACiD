@@ -406,6 +406,7 @@ void TD3MOAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock
     samplePhase_ = 0.0;
     wasRunning_ = false;
     activeSeqMidiNote_ = -1;
+    externalMidiHoldSamples_ = 0;
     seqNoteGateOpen_ = false;
     prevStepSlide_ = false;
     seqRunning_.store(false, std::memory_order_relaxed);
@@ -515,6 +516,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         }
         seqNoteGateOpen_ = false;
         activeSeqMidiNote_ = -1;
+    externalMidiHoldSamples_ = 0;
         prevStepSlide_ = false;
         currentStep_.store(-1, std::memory_order_relaxed);
         if (heldNotes_.empty()) {
@@ -573,6 +575,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                         generatedMidi.addEvent(juce::MidiMessage::noteOff(1, activeSeqMidiNote_), i);
                         seqNoteGateOpen_ = false;
                         activeSeqMidiNote_ = -1;
+    externalMidiHoldSamples_ = 0;
                     }
                     prevStepSlide_ = false;
                     gateActive_.store(false, std::memory_order_relaxed);
@@ -585,6 +588,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                 }
                 seqNoteGateOpen_ = false;
                 activeSeqMidiNote_ = -1;
+    externalMidiHoldSamples_ = 0;
                 gateActive_.store(false, std::memory_order_relaxed);
                 accentActive_.store(false, std::memory_order_relaxed);
             }
@@ -606,6 +610,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
         const auto msg = metadata.getMessage();
         if (msg.isNoteOn()) {
+            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 2.0);
             const int trLive = (pTranspose_ != nullptr) ? static_cast<int>(pTranspose_->load()) : 0;
             const int note = std::clamp(msg.getNoteNumber() + trLive, 12, 115);
             const float vel = msg.getFloatVelocity();
@@ -616,6 +621,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             gateActive_.store(true, std::memory_order_relaxed);
             accentActive_.store(vel >= 0.78f, std::memory_order_relaxed);
         } else if (msg.isNoteOff()) {
+            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 2.0);
             const int trLive = (pTranspose_ != nullptr) ? static_cast<int>(pTranspose_->load()) : 0;
             const int note = std::clamp(msg.getNoteNumber() + trLive, 12, 115);
             heldNotes_.erase(std::remove(heldNotes_.begin(), heldNotes_.end(), note), heldNotes_.end());
