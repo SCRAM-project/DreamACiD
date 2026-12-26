@@ -44,6 +44,8 @@ enum {
     kParam_DelayMix,
     kParam_DelayTime,
     kParam_DelayFb,
+    kParam_ReverbMix,
+    kParam_ReverbSize,
     kParam_Transpose,
     kNumDreamACiDParams
 };

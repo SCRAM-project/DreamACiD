@@ -15,7 +15,7 @@
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>4.2.0</string>
+	<string>4.3.0</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
@@ -26,13 +26,13 @@
 	<array>
 		<dict>
 			<key>description</key>
-			<string>Dream ACiD v4.2 TD-3-MO Acid &amp; DarkPsy Synthesizer (PPC)</string>
+			<string>Dream ACiD v4.3 TD-3-MO Acid &amp; DarkPsy Synthesizer (PPC)</string>
 			<key>factoryFunction</key>
 			<string>DreamACiD_AUEntry</string>
 			<key>manufacturer</key>
 			<string>Scrm</string>
 			<key>name</key>
-			<string>sCRAM: Dream ACiD v4.2</string>
+			<string>sCRAM: Dream ACiD v4.3</string>
 			<key>subtype</key>
 			<string>Td3m</string>
 			<key>type</key>

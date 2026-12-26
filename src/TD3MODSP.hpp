@@ -661,6 +661,99 @@ namespace td3mo {
         float hpAlpha_ = 0.02f;
         OnePoleSmoother delaySmooth_;
     };
+    class AcidFDNReverb {
+    public:
+        static constexpr int kNumLines = 8;
+        static constexpr int kMaxDelay = 8192;
+
+        void setSampleRate(double sr) noexcept {
+            sr_ = (sr > 0.0) ? sr : 44100.0;
+            const float scale = static_cast<float>(sr_ / 44100.0);
+            const int baseAp[4] = { 142, 107, 379, 277 };
+            for (int i = 0; i < 4; ++i)
+                apLen_[i] = std::min(511, std::max(8, static_cast<int>(baseAp[i] * scale)));
+            const int baseDel[kNumLines] = { 1493, 1789, 2081, 2411, 2753, 3119, 3499, 3911 };
+            for (int i = 0; i < kNumLines; ++i)
+                delLen_[i] = std::min(kMaxDelay - 16, std::max(32, static_cast<int>(baseDel[i] * scale)));
+            reset();
+        }
+
+        void reset() noexcept {
+            std::memset(apBuf_, 0, sizeof(apBuf_));
+            std::memset(apPos_, 0, sizeof(apPos_));
+            std::memset(delBuf_, 0, sizeof(delBuf_));
+            std::memset(delPos_, 0, sizeof(delPos_));
+            std::memset(lpState_, 0, sizeof(lpState_));
+            lfoPhase_ = 0.0f;
+        }
+
+        void setMix(float m) noexcept { mix_ = std::clamp(m, 0.0f, 1.0f); }
+        void setSize(float s) noexcept {
+            size_ = std::clamp(s, 0.0f, 1.0f);
+            feedback_ = 0.76f + size_ * 0.215f;
+            damp_ = 0.25f + (1.0f - size_) * 0.35f;
+        }
+
+        inline std::pair<float, float> process(float inL, float inR) noexcept {
+            if (mix_ <= 0.0005f) return { inL, inR };
+            float mono = 0.5f * (inL + inR);
+            for (int a = 0; a < 4; ++a) {
+                int p = apPos_[a];
+                float delayed = apBuf_[a][p];
+                float v = mono - 0.62f * delayed;
+                apBuf_[a][p] = v;
+                mono = delayed + 0.62f * v;
+                if (++p >= apLen_[a]) p = 0;
+                apPos_[a] = p;
+            }
+            lfoPhase_ += 0.95f / static_cast<float>(sr_);
+            if (lfoPhase_ >= 1.0f) lfoPhase_ -= 1.0f;
+            const float mod = std::sin(lfoPhase_ * 6.2831853f) * 3.5f;
+
+            float taps[kNumLines];
+            for (int i = 0; i < kNumLines; ++i) {
+                float offset = static_cast<float>(delLen_[i]) + ((i & 1) ? mod : -mod);
+                float readIdx = static_cast<float>(delPos_[i]) - offset;
+                while (readIdx < 0.0f) readIdx += static_cast<float>(kMaxDelay);
+                int i0 = static_cast<int>(readIdx) & (kMaxDelay - 1);
+                int i1 = (i0 + 1) & (kMaxDelay - 1);
+                float frac = readIdx - std::floor(readIdx);
+                taps[i] = delBuf_[i][i0] + frac * (delBuf_[i][i1] - delBuf_[i][i0]);
+            }
+            float h[kNumLines], h2[kNumLines];
+            for (int i = 0; i < 8; i += 2) { h[i] = taps[i] + taps[i + 1]; h[i + 1] = taps[i] - taps[i + 1]; }
+            for (int i = 0; i < 8; i += 4) {
+                h2[i] = h[i] + h[i + 2]; h2[i + 1] = h[i + 1] + h[i + 3];
+                h2[i + 2] = h[i] - h[i + 2]; h2[i + 3] = h[i + 1] - h[i + 3];
+            }
+            constexpr float invSqrt8 = 0.35355339f;
+            for (int i = 0; i < 4; ++i) {
+                taps[i]     = (h2[i] + h2[i + 4]) * invSqrt8;
+                taps[i + 4] = (h2[i] - h2[i + 4]) * invSqrt8;
+            }
+            for (int i = 0; i < kNumLines; ++i) {
+                float sig = taps[i] * feedback_ + ((i < 4) ? mono * 0.68f : -mono * 0.68f);
+                lpState_[i] += damp_ * (sig - lpState_[i]);
+                delBuf_[i][delPos_[i]] = denormalize(lpState_[i]);
+                delPos_[i] = (delPos_[i] + 1) & (kMaxDelay - 1);
+            }
+            const float wetL = (taps[0] + taps[2] - taps[4] + taps[6]) * 0.88f;
+            const float wetR = (taps[1] - taps[3] + taps[5] + taps[7]) * 0.88f;
+            return {
+                denormalize(inL * (1.0f - mix_ * 0.5f) + wetL * mix_),
+                denormalize(inR * (1.0f - mix_ * 0.5f) + wetR * mix_)
+            };
+        }
+
+    private:
+        double sr_ = 44100.0;
+        float mix_ = 0.0f, size_ = 0.65f, feedback_ = 0.88f, damp_ = 0.35f, lfoPhase_ = 0.0f;
+        int apLen_[4]{}, apPos_[4]{};
+        float apBuf_[4][512]{};
+        int delLen_[kNumLines]{}, delPos_[kNumLines]{};
+        float delBuf_[kNumLines][kMaxDelay]{}, lpState_[kNumLines]{};
+    };
+
     class TD3MOSynth {
     public:
         void setSampleRate(double sr) noexcept {
@@ -673,6 +766,7 @@ namespace td3mo {
             drive_.setSampleRate(sampleRate_);
             chorus_.setSampleRate(sampleRate_);
             delay_.setSampleRate(sampleRate_);
+            reverb_.setSampleRate(sampleRate_);
 
             cutoffSmooth_.setSampleRate(sampleRate_);
             resSmooth_.setSampleRate(sampleRate_);
@@ -690,6 +784,7 @@ namespace td3mo {
             chorusMixSmooth_.setSampleRate(sampleRate_);
             delayMixSmooth_.setSampleRate(sampleRate_);
             delayFbSmooth_.setSampleRate(sampleRate_);
+            reverbMixSmooth_.setSampleRate(sampleRate_);
             mpePitchSmooth_.setSampleRate(sampleRate_);
             mpePressureSmooth_.setSampleRate(sampleRate_);
             mpeSlideSmooth_.setSampleRate(sampleRate_);
@@ -782,6 +877,8 @@ namespace td3mo {
         void setDelayMix(float v) noexcept { delayMixSmooth_.setTarget(std::clamp(v, 0.0f, 1.0f)); }
         void setDelayTimeIndex(int idx) noexcept { delay_.setTimeIndex(idx); }
         void setDelayFeedback(float v) noexcept { delayFbSmooth_.setTarget(std::clamp(v, 0.0f, 0.90f)); }
+        void setReverbMix(float m) noexcept { reverbMixSmooth_.setTarget(std::clamp(m, 0.0f, 1.0f)); }
+        void setReverbSize(float s) noexcept { reverb_.setSize(s); }
 
         std::pair<float, float> processStereoSample() noexcept {
             const float lfoVal = lfo_.process();
@@ -866,7 +963,9 @@ namespace td3mo {
 
             delay_.setMix(delayMixSmooth_.process());
             delay_.setFeedback(delayFbSmooth_.process());
-            return delay_.process(chL, chR);
+            auto [dlL, dlR] = delay_.process(chL, chR);
+            reverb_.setMix(reverbMixSmooth_.process());
+            return reverb_.process(dlL, dlR);
         }
 
     private:
@@ -879,6 +978,7 @@ namespace td3mo {
         OverdriveUnit drive_;
         StereoBBDChorus chorus_;
         StereoTapeDelay delay_;
+        AcidFDNReverb reverb_;
 
         OnePoleSmoother cutoffSmooth_;
         OnePoleSmoother resSmooth_;
@@ -896,6 +996,7 @@ namespace td3mo {
         OnePoleSmoother chorusMixSmooth_;
         OnePoleSmoother delayMixSmooth_;
         OnePoleSmoother delayFbSmooth_;
+        OnePoleSmoother reverbMixSmooth_;
         OnePoleSmoother mpePitchSmooth_;
         OnePoleSmoother mpePressureSmooth_;
         OnePoleSmoother mpeSlideSmooth_;

@@ -118,17 +118,17 @@ void DreamACiD_View::BuildLayout() {
     }
 
     // Row 4: Stereo BBD Chorus & Tape Delay (indices 22..25)
-    const int r4Ids[4] = { kParam_ChorusMix, kParam_ChorusRate, kParam_DelayMix, kParam_DelayFb };
-    const char* r4Names[4] = { "CHORUS MIX", "CHORUS RATE", "DELAY MIX", "DELAY FB" };
-    const float r4X[4] = { rx + 180.0f, rx + 290.0f, rx + 430.0f, rx + 650.0f };
-    for (int i = 0; i < 4; ++i) {
+    const int r4Ids[6] = { kParam_ChorusMix, kParam_ChorusRate, kParam_DelayMix, kParam_DelayFb, kParam_ReverbMix, kParam_ReverbSize };
+    const char* r4Names[6] = { "CHORUS MIX", "CHORUS RATE", "DELAY MIX", "DELAY FB", "REV MIX", "REV SIZE" };
+    const float r4X[6] = { rx + 36.0f, rx + 136.0f, rx + 236.0f, rx + 436.0f, rx + 536.0f, rx + 636.0f };
+    for (int i = 0; i < 6; ++i) {
         knobs_[22 + i].paramID = r4Ids[i];
         knobs_[22 + i].title = r4Names[i];
         knobs_[22 + i].x = r4X[i];
         knobs_[22 + i].y = 376.0f;
         knobs_[22 + i].w = 68.0f;
         knobs_[22 + i].h = 68.0f;
-        knobs_[22 + i].isAccent = (i == 0 || i == 2);
+        knobs_[22 + i].isAccent = (i == 0 || i == 2 || i == 4);
     }
 }
 
@@ -241,27 +241,50 @@ void DreamACiD_View::Draw(CGContextRef ctx, int width, int height) {
 
     DrawBox(ctx, 11, 14, 182, 44, 0.04f, 0.045f, 0.06f, 0.86f);
     DrawBorder(ctx, 11, 14, 182, 44, th.trR, th.trG, th.trB, 0.9f, 1.2f);
-    DrawLabel(ctx, "Dream ACiD v4.2 PPC", 14, 18, 14.5f, 1.0f, 1.0f, 1.0f);
+    DrawLabel(ctx, "Dream ACiD v4.3 PPC", 14, 18, 14.5f, 1.0f, 1.0f, 1.0f);
     DrawLabel(ctx, "sCRAM pROJECT (c) 2027", 14, 38, 9.0f, th.trR, th.trG, th.trB);
 
     const float rx = 202.0f;
     const float rw = 774.0f;
-    if (th.isAmiga) {
-        DrawBox(ctx, rx, 8.0f, rw, 624.0f, th.cardR, th.cardG, th.cardB, 1.0f);
-        DrawBox(ctx, rx, 8.0f, rw, 2.0f, 0.95f, 0.96f, 0.98f, 1.0f);
-        DrawBox(ctx, rx, 8.0f, 2.0f, 624.0f, 0.95f, 0.96f, 0.98f, 1.0f);
-        DrawBox(ctx, rx, 630.0f, rw, 2.0f, 0.21f, 0.22f, 0.25f, 1.0f);
-        DrawBox(ctx, rx + rw - 2.0f, 8.0f, 2.0f, 624.0f, 0.21f, 0.22f, 0.25f, 1.0f);
-    } else if (th.isRus) {
+    if (th.isRus) {
         DrawBox(ctx, rx, 8.0f,   rw, 266.0f, 0.95f, 0.96f, 0.98f, 1.0f);
         DrawBox(ctx, rx, 274.0f, rw, 186.0f, 0.0f,  0.22f, 0.65f, 1.0f);
         DrawBox(ctx, rx, 460.0f, rw, 172.0f, 0.83f, 0.14f, 0.10f, 1.0f);
         DrawBorder(ctx, rx, 8.0f, rw, 624.0f, 0.50f, 0.54f, 0.60f, 1.0f, 1.8f);
     } else {
-        DrawBox(ctx, rx, 8.0f, rw, 624.0f, th.cardR, th.cardG, th.cardB, 1.0f);
-        DrawBorder(ctx, rx, 8.0f, rw, 624.0f, th.brdR, th.brdG, th.brdB, 1.0f, 1.4f);
+        DrawBox(ctx, rx, 8.0f, rw, 624.0f, th.bgR * 0.85f, th.bgG * 0.85f, th.bgB * 0.85f, 1.0f);
+        const float secY[6] = { 10.0f, 52.0f, 162.0f, 272.0f, 362.0f, 458.0f };
+        const float secH[6] = { 38.0f, 106.0f, 106.0f, 86.0f, 92.0f, 174.0f };
+        for (int s = 0; s < 6; ++s) {
+            if (s == 3) {
+                DrawBox(ctx, rx + 4.0f, secY[s], 364.0f, secH[s], th.cardR, th.cardG, th.cardB, 1.0f);
+                DrawBox(ctx, rx + 372.0f, secY[s], rw - 376.0f, secH[s], th.cardR, th.cardG, th.cardB, 1.0f);
+                if (th.isAmiga) {
+                    DrawBox(ctx, rx + 4.0f, secY[s], 364.0f, 2.0f, 0.95f, 0.96f, 0.98f, 1.0f);
+                    DrawBox(ctx, rx + 4.0f, secY[s], 2.0f, secH[s], 0.95f, 0.96f, 0.98f, 1.0f);
+                    DrawBox(ctx, rx + 4.0f, secY[s] + secH[s] - 2.0f, 364.0f, 2.0f, 0.21f, 0.22f, 0.25f, 1.0f);
+                    DrawBox(ctx, rx + 366.0f, secY[s], 2.0f, secH[s], 0.21f, 0.22f, 0.25f, 1.0f);
+                    DrawBox(ctx, rx + 372.0f, secY[s], rw - 376.0f, 2.0f, 0.95f, 0.96f, 0.98f, 1.0f);
+                    DrawBox(ctx, rx + 372.0f, secY[s], 2.0f, secH[s], 0.95f, 0.96f, 0.98f, 1.0f);
+                    DrawBox(ctx, rx + 372.0f, secY[s] + secH[s] - 2.0f, rw - 376.0f, 2.0f, 0.21f, 0.22f, 0.25f, 1.0f);
+                    DrawBox(ctx, rx + rw - 6.0f, secY[s], 2.0f, secH[s], 0.21f, 0.22f, 0.25f, 1.0f);
+                } else {
+                    DrawBorder(ctx, rx + 4.0f, secY[s], 364.0f, secH[s], th.brdR, th.brdG, th.brdB, 0.85f, 1.2f);
+                    DrawBorder(ctx, rx + 372.0f, secY[s], rw - 376.0f, secH[s], th.brdR, th.brdG, th.brdB, 0.85f, 1.2f);
+                }
+            } else {
+                DrawBox(ctx, rx + 4.0f, secY[s], rw - 8.0f, secH[s], th.cardR, th.cardG, th.cardB, 1.0f);
+                if (th.isAmiga) {
+                    DrawBox(ctx, rx + 4.0f, secY[s], rw - 8.0f, 2.0f, 0.95f, 0.96f, 0.98f, 1.0f);
+                    DrawBox(ctx, rx + 4.0f, secY[s], 2.0f, secH[s], 0.95f, 0.96f, 0.98f, 1.0f);
+                    DrawBox(ctx, rx + 4.0f, secY[s] + secH[s] - 2.0f, rw - 8.0f, 2.0f, 0.21f, 0.22f, 0.25f, 1.0f);
+                    DrawBox(ctx, rx + rw - 6.0f, secY[s], 2.0f, secH[s], 0.21f, 0.22f, 0.25f, 1.0f);
+                } else {
+                    DrawBorder(ctx, rx + 4.0f, secY[s], rw - 8.0f, secH[s], th.brdR, th.brdG, th.brdB, 0.85f, 1.2f);
+                }
+            }
+        }
     }
-
     DrawBox(ctx, rx + 8, 16, 22, 26, 0.22f, 0.25f, 0.30f, 1.0f);
     DrawBorder(ctx, rx + 8, 16, 22, 26, 0.55f, 0.60f, 0.68f, 1.0f, 1.0f);
     DrawLabel(ctx, "<", rx + 14, 21, 12.0f, 1.0f, 0.80f, 0.20f);
@@ -291,7 +314,7 @@ void DreamACiD_View::Draw(CGContextRef ctx, int width, int height) {
     DrawBorder(ctx, rx + 706, 16, 62, 26, th.brdR, th.brdG, th.brdB, 1.0f, 1.0f);
     DrawLabel(ctx, th.name, rx + 709, 23, 8.5f, th.txtR, th.txtG, th.txtB);
 
-    for (int i = 0; i < 26; ++i) {
+    for (int i = 0; i < 28; ++i) {
         const KnobRect& k = knobs_[i];
         const float norm = GetParamNorm(k.paramID);
         const float cx = k.x + k.w * 0.5f;
@@ -459,7 +482,7 @@ return;
 }
 }
 // Knobs hit test
-for (int i = 0; i < 26; ++i) {
+for (int i = 0; i < 28; ++i) {
 const KnobRect& k = knobs_[i];
 if (x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h + 16.0f) {
 activeKnob_ = i;

@@ -286,6 +286,8 @@ TD3MOAudioProcessorEditor::TD3MOAudioProcessorEditor(TD3MOAudioProcessor& p)
     addKnob("chorusRate", "CHORUS RATE", false);
     addKnob("delayMix",   "DELAY MIX",   true);
     addKnob("delayFb",    "DELAY FB",    false);
+    addKnob("reverbMix",  "REV MIX",     true);
+    addKnob("reverbSize", "REV SIZE",    false);
 
     delayTimeLabel_.setText("DELAY TIME", juce::dontSendNotification);
     delayTimeLabel_.setJustificationType(juce::Justification::centred);
@@ -476,7 +478,7 @@ for (int i = 0; i < 11; ++i) skinBox_.addItem(kSkins[i].name, i + 1);
     addAndMakeVisible(skinBox_);
     addAndMakeVisible(aboutBtn_);
 aboutBtn_.onClick = [this] {
-auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.2  //  sCRAM pROJECT"));
+auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.3  //  sCRAM pROJECT"));
 auto msg   = juce::String(juce::CharPointer_UTF8(
 "Сделано в России с любовью, sCRAM pROJECT (c) 2027\n\n"
 "(посвящается моей единственной и не повторимой женщине - Карине!)"
@@ -830,9 +832,9 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
     g.drawRoundedRectangle(badgeArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.2f);
     g.setColour(juce::Colour(th.scopeTrace).withAlpha(0.45f));
     g.setFont(juce::FontOptions(23.0f, juce::Font::bold));
-    g.drawText("Dream ACiD v4.2", 23, 17, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v4.3", 23, 17, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(0xfffefefe));
-    g.drawText("Dream ACiD v4.2", 22, 16, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v4.3", 22, 16, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(th.scopeTrace));
     g.setFont(juce::FontOptions(10.2f, juce::Font::bold));
     g.drawText("for True sPACE tRAVELERS", 18, 39, 269, 14, juce::Justification::centred);
@@ -895,7 +897,9 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
     g.drawText("DUAL VCO // PSY-BASS", int(rightX + 10), 317, 160, 15, juce::Justification::centredLeft);
     g.drawText("LFO // MOD MATRIX", int(lfoX + 10), 317, 140, 15, juce::Justification::centredLeft);
     g.setColour(juce::Colour(th.secTitle2));
-    g.drawText("STEREO BBD CHORUS // TAPE DELAY", int(rightX + 10), 415, 250, 15, juce::Justification::centredLeft);
+    g.drawText("BBD CHORUS", int(rightX + 10), 426, 96, 15, juce::Justification::centredLeft);
+    g.drawText("TAPE DELAY", int(rightX + 10), 446, 96, 15, juce::Justification::centredLeft);
+    g.drawText("FDN REVERB", int(rightX + 10), 466, 96, 15, juce::Justification::centredLeft);
     const float lfoLedX = lfoX + 146.0f, lfoLedY = 319.0f;
     g.setColour(juce::Colour(0xff0b0c0e)); g.fillEllipse(lfoLedX - 1.5f, lfoLedY - 1.5f, 13.0f, 13.0f);
     const juce::Colour lfoOff(0xff0b2e3a), lfoOn(th.scopeTrace);
@@ -983,16 +987,20 @@ knobs_[19 + s].slider->setBounds(sxPos + 13, osc2Y + 36, 68, 50);
 }
 // Row 4: Stereo BBD Chorus & Tape Delay (y = 416, knobs 22..25 + delayTimeBox_)
 const int fxY = 418;
-knobs_[22].label->setBounds(colX(2, knobW), fxY + 2, knobW, 13);
-knobs_[22].slider->setBounds(colX(2, knobW), fxY + 15, knobW, 62);
-knobs_[23].label->setBounds(colX(3, knobW), fxY + 2, knobW, 13);
-knobs_[23].slider->setBounds(colX(3, knobW), fxY + 15, knobW, 62);
-knobs_[24].label->setBounds(colX(4, knobW), fxY + 2, knobW, 13);
-knobs_[24].slider->setBounds(colX(4, knobW), fxY + 15, knobW, 62);
-delayTimeLabel_.setBounds(colX(5, 92), fxY + 18, 92, 14);
-delayTimeBox_.setBounds(colX(5, 92), fxY + 36, 92, 24);
-knobs_[25].label->setBounds(colX(6, knobW), fxY + 2, knobW, 13);
-knobs_[25].slider->setBounds(colX(6, knobW), fxY + 15, knobW, 62);
+knobs_[22].label->setBounds(colX(1, knobW), fxY + 2, knobW, 13);
+knobs_[22].slider->setBounds(colX(1, knobW), fxY + 15, knobW, 62);
+knobs_[23].label->setBounds(colX(2, knobW), fxY + 2, knobW, 13);
+knobs_[23].slider->setBounds(colX(2, knobW), fxY + 15, knobW, 62);
+knobs_[24].label->setBounds(colX(3, knobW), fxY + 2, knobW, 13);
+knobs_[24].slider->setBounds(colX(3, knobW), fxY + 15, knobW, 62);
+delayTimeLabel_.setBounds(colX(4, 92), fxY + 18, 92, 14);
+delayTimeBox_.setBounds(colX(4, 92), fxY + 36, 92, 24);
+knobs_[25].label->setBounds(colX(5, knobW), fxY + 2, knobW, 13);
+knobs_[25].slider->setBounds(colX(5, knobW), fxY + 15, knobW, 62);
+knobs_[26].label->setBounds(colX(6, knobW), fxY + 2, knobW, 13);
+knobs_[26].slider->setBounds(colX(6, knobW), fxY + 15, knobW, 62);
+knobs_[27].label->setBounds(colX(7, knobW), fxY + 2, knobW, 13);
+knobs_[27].slider->setBounds(colX(7, knobW), fxY + 15, knobW, 62);
 const int seqTopY = 510;
 runStopBtn_.setBounds(consoleX, seqTopY, 82, 24);
 hostSyncBtn_.setBounds(consoleX + 86, seqTopY, 76, 24);

@@ -1,0 +1,2 @@
+/usr/bin/x86_64-w64-mingw32-ar qc libTD3MO_Assets.a CMakeFiles/TD3MO_Assets.dir/juce_binarydata_TD3MO_Assets/JuceLibraryCode/BinaryData1.cpp.obj
+/usr/bin/x86_64-w64-mingw32-ranlib libTD3MO_Assets.a

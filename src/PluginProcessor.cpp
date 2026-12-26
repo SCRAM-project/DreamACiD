@@ -42,6 +42,8 @@ apvts(*this, nullptr, "PARAMETERS", createParameterLayout()) {
     pDelayMix_    = apvts.getRawParameterValue("delayMix");
     pDelayTime_   = apvts.getRawParameterValue("delayTime");
     pDelayFb_     = apvts.getRawParameterValue("delayFb");
+    pReverbMix_  = apvts.getRawParameterValue("reverbMix");
+    pReverbSize_ = apvts.getRawParameterValue("reverbSize");
 
     for (int i = 0; i < 3; ++i) {
         pModDest_[i] = apvts.getRawParameterValue("modDest" + juce::String(i + 1));
@@ -139,6 +141,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout TD3MOAudioProcessor::createP
             juce::StringArray{"1/32", "1/16", "1/16D", "1/8", "1/8D", "1/4", "1/4D", "1/2"}, 4));
         params.push_back(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{"delayFb", 1}, "Tape Delay Feedback", 0.0f, 0.90f, 0.42f));
+        params.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{"reverbMix", 1}, "FDN Reverb Mix", 0.0f, 1.0f, 0.0f));
+        params.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{"reverbSize", 1}, "FDN Reverb Size", 0.0f, 1.0f, 0.68f));
 
         params.push_back(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{"transpose", 1}, "Transpose",
@@ -463,6 +469,8 @@ void TD3MOAudioProcessor::updateSynthParameters() {
     synth_.setDelayMix(pDelayMix_->load());
     synth_.setDelayTimeIndex(static_cast<int>(pDelayTime_->load()));
     synth_.setDelayFeedback(pDelayFb_->load());
+    if (pReverbMix_)  synth_.setReverbMix(pReverbMix_->load());
+    if (pReverbSize_) synth_.setReverbSize(pReverbSize_->load());
     for (int i = 0; i < 3; ++i) {
         synth_.setModSlot(i, static_cast<int>(pModDest_[i]->load()), pModAmt_[i]->load());
     }

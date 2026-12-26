@@ -44,6 +44,8 @@ enum {
     kParam_DelayMix,
     kParam_DelayTime,
     kParam_DelayFb,
+    kParam_ReverbMix,
+    kParam_ReverbSize,
     kParam_Transpose,
     kNumDreamACiDParams
 };
@@ -93,7 +95,7 @@ public:
                             UInt32 inNumberFrames);
 
     virtual bool StreamFormatWritable(AudioUnitScope scope, AudioUnitElement element) { return true; }
-    virtual ComponentResult Version() { return 0x00040200; }
+    virtual ComponentResult Version() { return 0x00040300; }
     virtual UInt32 SupportedNumChannels(const AUChannelInfo** outInfo) const {
         static const AUChannelInfo info = { 0, 2 };
         if (outInfo) *outInfo = &info;

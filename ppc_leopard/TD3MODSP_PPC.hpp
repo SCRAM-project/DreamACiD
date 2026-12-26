@@ -606,6 +606,78 @@ int writePos_, timeIndex_;
 float mix_, feedback_, lpL_, lpR_, hpL_, hpR_, lpAlpha_, hpAlpha_;
 OnePoleSmoother delaySmooth_;
 };
+class AcidFDNReverbPPC {
+public:
+    enum { kNumLines = 4, kMaxDelay = 4096 };
+    void setSampleRate(double sr) {
+        sr_ = (sr > 0.0) ? sr : 44100.0;
+        const float sc = static_cast<float>(sr_ / 44100.0);
+        const int bAp[2] = { 142, 277 };
+        for (int i = 0; i < 2; ++i) apLen_[i] = clampi(static_cast<int>(bAp[i] * sc), 8, 511);
+        const int bDel[4] = { 1493, 2081, 2753, 3499 };
+        for (int i = 0; i < 4; ++i) delLen_[i] = clampi(static_cast<int>(bDel[i] * sc), 32, kMaxDelay - 16);
+        reset();
+    }
+    void reset() {
+        std::memset(apBuf_, 0, sizeof(apBuf_)); std::memset(apPos_, 0, sizeof(apPos_));
+        std::memset(delBuf_, 0, sizeof(delBuf_)); std::memset(delPos_, 0, sizeof(delPos_));
+        std::memset(lp_, 0, sizeof(lp_)); lfoPhase_ = 0.0f;
+    }
+    void setMix(float m) { mix_ = clampf(m, 0.0f, 1.0f); }
+    void setSize(float s) {
+        size_ = clampf(s, 0.0f, 1.0f);
+        fb_ = 0.72f + size_ * 0.245f;
+        damp_ = 0.25f + (1.0f - size_) * 0.35f;
+    }
+    void process(float inL, float inR, float& outL, float& outR) {
+        if (mix_ <= 0.0005f) { outL = inL; outR = inR; return; }
+        float mono = 0.5f * (inL + inR);
+        for (int a = 0; a < 2; ++a) {
+            int p = apPos_[a];
+            float d = apBuf_[a][p];
+            float v = mono - 0.62f * d;
+            apBuf_[a][p] = v;
+            mono = d + 0.62f * v;
+            if (++p >= apLen_[a]) p = 0;
+            apPos_[a] = p;
+        }
+        lfoPhase_ += 0.95f / static_cast<float>(sr_);
+        if (lfoPhase_ >= 1.0f) lfoPhase_ -= 1.0f;
+        const float mod = std::sin(lfoPhase_ * 6.2831853f) * 3.0f;
+        float t[4];
+        for (int i = 0; i < 4; ++i) {
+            float off = static_cast<float>(delLen_[i]) + ((i & 1) ? mod : -mod);
+            float rIdx = static_cast<float>(delPos_[i]) - off;
+            while (rIdx < 0.0f) rIdx += static_cast<float>(kMaxDelay);
+            int i0 = static_cast<int>(rIdx) & (kMaxDelay - 1);
+            int i1 = (i0 + 1) & (kMaxDelay - 1);
+            float fr = rIdx - std::floor(rIdx);
+            t[i] = delBuf_[i][i0] + fr * (delBuf_[i][i1] - delBuf_[i][i0]);
+        }
+        const float h0 = 0.5f * (t[0] + t[1] + t[2] + t[3]);
+        const float h1 = 0.5f * (t[0] - t[1] + t[2] - t[3]);
+        const float h2 = 0.5f * (t[0] + t[1] - t[2] - t[3]);
+        const float h3 = 0.5f * (t[0] - t[1] - t[2] + t[3]);
+        const float h[4] = { h0, h1, h2, h3 };
+        for (int i = 0; i < 4; ++i) {
+            float sig = h[i] * fb_ + ((i < 2) ? mono * 0.42f : -mono * 0.42f);
+            lp_[i] += damp_ * (sig - lp_[i]);
+            delBuf_[i][delPos_[i]] = denormalize(lp_[i]);
+            delPos_[i] = (delPos_[i] + 1) & (kMaxDelay - 1);
+        }
+        const float wL = (h0 + h2) * 0.55f;
+        const float wR = (h1 - h3) * 0.55f;
+        outL = denormalize(inL * (1.0f - mix_ * 0.5f) + wL * mix_);
+        outR = denormalize(inR * (1.0f - mix_ * 0.5f) + wR * mix_);
+    }
+private:
+    double sr_;
+    float mix_, size_, fb_, damp_, lfoPhase_;
+    int apLen_[2], apPos_[2];
+    float apBuf_[2][512];
+    int delLen_[4], delPos_[4];
+    float delBuf_[4][kMaxDelay], lp_[4];
+};
 class TD3MOSynth {
 public:
 TD3MOSynth() : sampleRate_(44100.0), activeNote_(-1), transposeSemitones_(0.0f), gate_(false), fmEnvMode_(false) {
@@ -621,6 +693,7 @@ filter_.setSampleRate(sampleRate_);
 drive_.setSampleRate(sampleRate_);
 chorus_.setSampleRate(sampleRate_);
 delay_.setSampleRate(sampleRate_);
+reverb_.setSampleRate(sampleRate_);
 cutoffSmooth_.setSampleRate(sampleRate_);
 resSmooth_.setSampleRate(sampleRate_);
 envModSmooth_.setSampleRate(sampleRate_);
@@ -637,6 +710,7 @@ osc2RingSmooth_.setSampleRate(sampleRate_);
 chorusMixSmooth_.setSampleRate(sampleRate_);
 delayMixSmooth_.setSampleRate(sampleRate_);
 delayFbSmooth_.setSampleRate(sampleRate_);
+reverbMixSmooth_.setSampleRate(sampleRate_);
 mpePitchSmooth_.setSampleRate(sampleRate_);
 mpePressureSmooth_.setSampleRate(sampleRate_);
 mpeSlideSmooth_.setSampleRate(sampleRate_);
@@ -709,6 +783,8 @@ void setChorusRate(float hz) { chorus_.setRate(hz); }
 void setDelayMix(float v) { delayMixSmooth_.setTarget(clampf(v, 0.0f, 1.0f)); }
 void setDelayTimeIndex(int idx) { delay_.setTimeIndex(idx); }
 void setDelayFeedback(float v) { delayFbSmooth_.setTarget(clampf(v, 0.0f, 0.90f)); }
+void setReverbMix(float m) { reverbMixSmooth_.setTarget(clampf(m, 0.0f, 1.0f)); }
+void setReverbSize(float s) { reverb_.setSize(s); }
 void processStereoSample(float& outL, float& outR) {
 const float lfoVal = lfo_.process();
 float mCut = 0.0f, mRes = 0.0f, mFm = 0.0f, mEnv = 0.0f;
@@ -772,7 +848,10 @@ float chL = mono, chR = mono;
 chorus_.process(mono, mono, chL, chR);
 delay_.setMix(delayMixSmooth_.process());
 delay_.setFeedback(delayFbSmooth_.process());
-delay_.process(chL, chR, outL, outR);
+float dlL = chL, dlR = chR;
+delay_.process(chL, chR, dlL, dlR);
+reverb_.setMix(reverbMixSmooth_.process());
+reverb_.process(dlL, dlR, outL, outR);
 }
 private:
 double sampleRate_;
@@ -784,11 +863,12 @@ DiodeLadderFilter filter_;
 OverdriveUnit drive_;
 StereoBBDChorus chorus_;
 StereoTapeDelay delay_;
+AcidFDNReverbPPC reverb_;
 OnePoleSmoother cutoffSmooth_, resSmooth_, envModSmooth_, driveSmooth_;
 OnePoleSmoother subLevelSmooth_, filterFMSmooth_, mufflerSmooth_, toneSmooth_;
 OnePoleSmoother accentAmtSmooth_, accResBoostSmooth_, masterVolSmooth_;
 OnePoleSmoother osc2LevelSmooth_, osc2RingSmooth_;
-OnePoleSmoother chorusMixSmooth_, delayMixSmooth_, delayFbSmooth_;
+OnePoleSmoother chorusMixSmooth_, delayMixSmooth_, delayFbSmooth_, reverbMixSmooth_;
 OnePoleSmoother mpePitchSmooth_, mpePressureSmooth_, mpeSlideSmooth_;
 int activeNote_;
 float transposeSemitones_;

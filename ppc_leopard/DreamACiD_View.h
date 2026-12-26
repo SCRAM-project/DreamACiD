@@ -35,7 +35,7 @@ private:
     EventLoopTimerRef timerRef_;
     CGImageRef artImage_;
 
-    KnobRect knobs_[26];
+    KnobRect knobs_[28];
     int activeKnob_;
     bool draggingLen_;
     float dragStartY_;

@@ -49,6 +49,8 @@ static const ParamDef kParamDefs[kNumDreamACiDParams] = {
     { "Delay Mix",     0.0f,    1.0f,   0.0f, kAudioUnitParameterUnit_Generic },
     { "Delay Time",    0.0f,    7.0f,   4.0f, kAudioUnitParameterUnit_Indexed },
     { "Delay FB",      0.0f,    0.90f,  0.42f,kAudioUnitParameterUnit_Generic },
+    { "Reverb Mix",    0.0f,    1.0f,   0.0f, kAudioUnitParameterUnit_Generic },
+    { "Reverb Size",   0.0f,    1.0f,   0.68f,kAudioUnitParameterUnit_Generic },
     { "Transpose",   -24.0f,   24.0f,   0.0f, kAudioUnitParameterUnit_RelativeSemiTones }
 };
 
@@ -211,6 +213,8 @@ synth_.setChorusRate(Globals()->GetParameter(kParam_ChorusRate));
 synth_.setDelayMix(Globals()->GetParameter(kParam_DelayMix));
 synth_.setDelayTimeIndex(static_cast<int>(Globals()->GetParameter(kParam_DelayTime)));
 synth_.setDelayFeedback(Globals()->GetParameter(kParam_DelayFb));
+    synth_.setReverbMix(Globals()->GetParameter(kParam_ReverbMix));
+    synth_.setReverbSize(Globals()->GetParameter(kParam_ReverbSize));
 const float tr = Globals()->GetParameter(kParam_Transpose);
 synth_.setTransposeSemitones(tr);
 seq_.transpose_ = static_cast<int>(tr);

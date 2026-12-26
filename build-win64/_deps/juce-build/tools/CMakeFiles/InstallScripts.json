@@ -1,0 +1,10 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/cmake_install.cmake",
+		"/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/modules/cmake_install.cmake",
+		"/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/extras/Build/cmake_install.cmake",
+		"/home/scram/Projects/TD3MO_Synth/build-win64/_deps/juce-build/tools/extras/Build/juceaide/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
