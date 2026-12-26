@@ -180,8 +180,9 @@ private:
     juce::Slider transposeSlider_;
     juce::Label transposeLabel_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> transposeAttachment_;
-    juce::TextButton skinBtn_ { "DARK" };
+    juce::ComboBox skinBox_;
     juce::TextButton aboutBtn_ { "ABOUT" };
-    bool tricolorSkin_ = false;
+    int skinMode_ = 0;
+    void drawOscilloscope(juce::Graphics& g, juce::Rectangle<float> area);
     void applySkinColors();
 };

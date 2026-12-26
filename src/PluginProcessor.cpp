@@ -674,6 +674,13 @@ if (right != nullptr) right[currentSample] = outR;
 ++currentSample;
 }
 lfoOutput_.store(synth_.getLfoOutput(), std::memory_order_relaxed);
+    if (numSamples > 0 && buffer.getNumChannels() > 0) {
+        const float* ch0 = buffer.getReadPointer(0);
+        const int step = std::max(1, numSamples / 32);
+        int wp = scopeWritePos_.load(std::memory_order_relaxed);
+        for (int i = 0; i < numSamples; i += step) { scopeBuffer_[size_t(wp & (kScopeSize - 1))] = ch0[i]; ++wp; }
+        scopeWritePos_.store(wp, std::memory_order_relaxed);
+    }
 midiMessages.clear();
 if (midiOutEnabled_.load(std::memory_order_relaxed)) {
 midiMessages.addEvents(generatedMidi, 0, numSamples, 0);

@@ -1,6 +1,24 @@
 #include "BinaryData.h"
 #include "PluginEditor.h"
 
+struct SkinTheme {
+    const char* name;
+    uint32_t bgMain, cardBg, cardBorder, labelNormal, labelAccent, secTitle1, secTitle2, boxBg, boxText, boxOutline, scopeTrace, scopeGrid;
+    bool isAmigaBevel, isRusFlag;
+};
+static const SkinTheme kSkins[11] = {
+    { "DARK",       0xff141518, 0xff191a1f, 0xff32353f, 0xffd4d6dc, 0xffff7733, 0xffff7733, 0xff4ea8de, 0xff14161b, 0xfff2f4f8, 0xff2e323c, 0xffff6600, 0xff1b2420, false, false },
+    { "AMIGA",      0xff8e9199, 0xffa6a9b0, 0xfff2f4f8, 0xff0b0d12, 0xff8c1d00, 0xff10141c, 0xff003388, 0xff0b0d10, 0xff39ff14, 0xff363940, 0xff39ff14, 0xff14331c, true,  false },
+    { "RUS",        0xff141518, 0xffffffff, 0xff7d8594, 0xff05070b, 0xff05070b, 0xffffd166, 0xffffffff, 0xffffffff, 0xff080a0f, 0xff141820, 0xffff6600, 0xff1b2420, false, true  },
+    { "303 SILVER", 0xffb8bcc4, 0xffcfd3db, 0xff4a4f59, 0xff111318, 0xffb33600, 0xffb33600, 0xff1c3d6e, 0xff111317, 0xffffb000, 0xff3a3f4a, 0xffffb000, 0xff262014, false, false },
+    { "ACID UV",    0xff0e081c, 0xff170d2e, 0xff6b21a8, 0xffe9d5ff, 0xff00ff9c, 0xff00ff9c, 0xffff2a85, 0xff090514, 0xff00ff9c, 0xff7e22ce, 0xff00ff9c, 0xff1b1036, false, false },
+    { "SOVIET",     0xff1d221c, 0xff282f26, 0xff5a6656, 0xffd2dec8, 0xffffaa2b, 0xff5cff6a, 0xffffaa2b, 0xff0a120a, 0xff5cff6a, 0xff3f4d3b, 0xff5cff6a, 0xff142b16, false, false },
+    { "CYBER 2077", 0xff0b0c10, 0xff13151c, 0xfffcee09, 0xffe2e8f0, 0xfffcee09, 0xfffcee09, 0xff00f0ff, 0xff090a0e, 0xfffcee09, 0xff00f0ff, 0xff00f0ff, 0xff10262b, false, false },
+    { "TR-909",     0xffc2bdb0, 0xffdad5c8, 0xff5c584f, 0xff1a1917, 0xffd94e00, 0xffd94e00, 0xff8f1d1d, 0xff1c1b18, 0xffff7722, 0xff4a463f, 0xffff6600, 0xff291c12, false, false },
+    { "MS-DOS",     0xff000066, 0xff000084, 0xff00aaaa, 0xff55ffff, 0xffffff55, 0xffffff55, 0xff55ffff, 0xff000044, 0xffffff55, 0xff00aaaa, 0xff55ffff, 0xff002b44, false, false },
+    { "GAMEBOY",    0xff6b8c10, 0xff8bac0f, 0xff0f380f, 0xff0f380f, 0xff306230, 0xff0f380f, 0xff0f380f, 0xff0f380f, 0xff9bbc0f, 0xff306230, 0xff9bbc0f, 0xff1d4214, false, false },
+    { "SYNTHWAVE",  0xff120724, 0xff1d0c38, 0xffff2a85, 0xfffce7f3, 0xff00f5d4, 0xffff2a85, 0xff00f5d4, 0xff0c041a, 0xff00f5d4, 0xffff2a85, 0xffff2a85, 0xff291036, false, false }
+};
 TD3MOLookAndFeel::TD3MOLookAndFeel() {
     setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xffe6e6e6));
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff4c5260));
@@ -452,20 +470,13 @@ midiOutBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff25272e)
 midiOutBtn_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffb5179e));
 midiOutBtn_.onClick = [this] { audioProcessor.setMidiOutEnabled(midiOutBtn_.getToggleState()); };
 addAndMakeVisible(midiOutBtn_);
-skinBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff262932));
-    skinBtn_.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
-    skinBtn_.onClick = [this] {
-        tricolorSkin_ = !tricolorSkin_;
-        skinBtn_.setButtonText(tricolorSkin_ ? "RUS" : "DARK");
-        skinBtn_.setColour(juce::TextButton::buttonColourId,
-                           tricolorSkin_ ? juce::Colour(0xff0039a6) : juce::Colour(0xff262932));
-        applySkinColors();
-        repaint();
-    };
-    addAndMakeVisible(skinBtn_);
+for (int i = 0; i < 11; ++i) skinBox_.addItem(kSkins[i].name, i + 1);
+    skinBox_.setSelectedId(1, juce::dontSendNotification);
+    skinBox_.onChange = [this] { skinMode_ = std::clamp(skinBox_.getSelectedId() - 1, 0, 10); applySkinColors(); repaint(); };
+    addAndMakeVisible(skinBox_);
     addAndMakeVisible(aboutBtn_);
 aboutBtn_.onClick = [this] {
-auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.1  //  sCRAM pROJECT"));
+auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.2  //  sCRAM pROJECT"));
 auto msg   = juce::String(juce::CharPointer_UTF8(
 "Сделано в России с любовью, sCRAM pROJECT (c) 2027\n\n"
 "(посвящается моей единственной и не повторимой женщине - Карине!)"
@@ -752,172 +763,145 @@ void TD3MOAudioProcessorEditor::reloadCustomBackground() {
     runAmigaBlitter();
 }
 
+void TD3MOAudioProcessorEditor::drawOscilloscope(juce::Graphics& g, juce::Rectangle<float> area) {
+    const auto& th = kSkins[std::clamp(skinMode_, 0, 10)];
+    g.setColour(juce::Colour(0xff070a08));
+    g.fillRoundedRectangle(area, th.isAmigaBevel ? 2.0f : 6.0f);
+    if (th.isAmigaBevel) {
+        g.setColour(juce::Colour(0xff42454c));
+        g.drawLine(area.getX(), area.getY(), area.getRight(), area.getY(), 2.0f);
+        g.drawLine(area.getX(), area.getY(), area.getX(), area.getBottom(), 2.0f);
+        g.setColour(juce::Colour(0xfff0f2f7));
+        g.drawLine(area.getX(), area.getBottom(), area.getRight(), area.getBottom(), 2.0f);
+        g.drawLine(area.getRight(), area.getY(), area.getRight(), area.getBottom(), 2.0f);
+    } else {
+        g.setColour(juce::Colour(th.scopeTrace));
+        g.drawRoundedRectangle(area, 6.0f, 1.5f);
+    }
+    auto inner = area.reduced(6.0f);
+    g.setColour(juce::Colour(th.scopeGrid));
+    for (int gx = 1; gx < 8; ++gx) g.drawVerticalLine(int(inner.getX() + inner.getWidth() * (float(gx) / 8.0f)), inner.getY() + 14.0f, inner.getBottom() - 4.0f);
+    for (int gy = 1; gy < 4; ++gy) g.drawHorizontalLine(int(inner.getY() + 14.0f + (inner.getHeight() - 18.0f) * (float(gy) / 4.0f)), inner.getX(), inner.getRight());
+    g.setColour(juce::Colour(th.scopeTrace));
+    g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+    g.drawText(juce::String(th.name) + " // CRT SCOPE", int(inner.getX() + 2), int(inner.getY()), int(inner.getWidth() - 4), 13, juce::Justification::centredLeft);
+    const int wp = audioProcessor.scopeWritePos_.load(std::memory_order_relaxed);
+    const int N = TD3MOAudioProcessor::kScopeSize;
+    juce::Path wave;
+    const float midY = inner.getY() + 14.0f + (inner.getHeight() - 18.0f) * 0.5f;
+    const float ampY = (inner.getHeight() - 22.0f) * 0.46f;
+    for (int i = 0; i < N; ++i) {
+        const float s = std::clamp(audioProcessor.scopeBuffer_[size_t((wp - N + i) & (N - 1))], -1.25f, 1.25f);
+        const float px = inner.getX() + (float(i) / float(N - 1)) * inner.getWidth();
+        const float py = midY - s * ampY;
+        if (i == 0) wave.startNewSubPath(px, py); else wave.lineTo(px, py);
+    }
+    const juce::Colour traceCol(th.scopeTrace);
+    g.setColour(traceCol.withAlpha(0.28f));
+    g.strokePath(wave, juce::PathStrokeType(4.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(traceCol);
+    g.strokePath(wave, juce::PathStrokeType(1.7f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+}
 void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
-    const float sx = float(getWidth()) / 1140.0f;
-    const float sy = float(getHeight()) / 745.0f;
+    const float sx = float(getWidth()) / 1140.0f, sy = float(getHeight()) / 745.0f;
     g.addTransform(juce::AffineTransform::scale(sx, sy));
-
-    g.fillAll(juce::Colour(0xff141518));
-
+    const auto& th = kSkins[std::clamp(skinMode_, 0, 10)];
+    g.fillAll(juce::Colour(th.bgMain));
     const int artW = 285;
-    const auto artArea = juce::Rectangle<float>(10.0f, 10.0f, float(artW), 725.0f);
-
+    const auto artArea = juce::Rectangle<float>(10.0f, 10.0f, float(artW), 515.0f);
+    const auto scopeArea = juce::Rectangle<float>(10.0f, 531.0f, float(artW), 204.0f);
     g.setColour(juce::Colour(0xff0d0e10));
-    g.fillRoundedRectangle(artArea, 6.0f);
-
+    g.fillRoundedRectangle(artArea, th.isAmigaBevel ? 2.0f : 6.0f);
     if (blitterOut_.isValid()) {
         g.saveState();
-        juce::Path clipPath;
-        clipPath.addRoundedRectangle(artArea.reduced(1.0f), 5.0f);
+        juce::Path clipPath; clipPath.addRoundedRectangle(artArea.reduced(1.0f), th.isAmigaBevel ? 1.0f : 5.0f);
         g.reduceClipRegion(clipPath);
         g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
         g.drawImage(blitterOut_, artArea.reduced(1.0f), juce::RectanglePlacement::stretchToFit);
-
-        juce::ColourGradient botVig(juce::Colours::transparentBlack, 0.0f, 680.0f,
-                                    juce::Colours::black.withAlpha(0.55f), 0.0f, 735.0f, false);
-        g.setGradientFill(botVig);
-        g.fillRect(artArea.getX(), 680.0f, artArea.getWidth(), 55.0f);
         g.restoreState();
     }
-
-    g.setColour(juce::Colour(0xffff5500));
-    g.drawRoundedRectangle(artArea, 6.0f, 1.5f);
-
+    g.setColour(juce::Colour(th.cardBorder));
+    g.drawRoundedRectangle(artArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.5f);
+    drawOscilloscope(g, scopeArea);
     const auto badgeArea = juce::Rectangle<float>(16.0f, 15.0f, 273.0f, 52.0f);
     g.setColour(juce::Colour(0xff0b0c10).withAlpha(0.84f));
-    g.fillRoundedRectangle(badgeArea, 6.0f);
-    g.setColour(juce::Colour(0xffff5500).withAlpha(0.85f));
-    g.drawRoundedRectangle(badgeArea, 6.0f, 1.2f);
-
-    g.setColour(juce::Colour(0xffff5500).withAlpha(0.45f));
+    g.fillRoundedRectangle(badgeArea, th.isAmigaBevel ? 2.0f : 6.0f);
+    g.setColour(juce::Colour(th.scopeTrace).withAlpha(0.85f));
+    g.drawRoundedRectangle(badgeArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.2f);
+    g.setColour(juce::Colour(th.scopeTrace).withAlpha(0.45f));
     g.setFont(juce::FontOptions(23.0f, juce::Font::bold));
-    g.drawText("Dream ACiD v4.1", 23, 17, 258, 28, juce::Justification::centred);
-
+    g.drawText("Dream ACiD v4.2", 23, 17, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(0xfffefefe));
-    g.drawText("Dream ACiD v4.1", 22, 16, 258, 28, juce::Justification::centred);
-
-    g.setColour(juce::Colour(0xffffb703));
+    g.drawText("Dream ACiD v4.2", 22, 16, 258, 28, juce::Justification::centred);
+    g.setColour(juce::Colour(th.scopeTrace));
     g.setFont(juce::FontOptions(10.2f, juce::Font::bold));
     g.drawText("for True sPACE tRAVELERS", 18, 39, 269, 14, juce::Justification::centred);
-
     g.setColour(juce::Colour(0xffd0d5dd));
     g.setFont(juce::FontOptions(9.8f, juce::Font::bold));
     g.drawText("by sCRAM pROJECT (c) 2027", 18, 51, 269, 14, juce::Justification::centred);
-
-    const float ledX = 262.0f;
-    const float ledY = 23.0f;
+    const float ledX = 262.0f, ledY = 23.0f;
     g.setColour(juce::Colour(0xff999ba3));
     g.setFont(juce::FontOptions(8.5f, juce::Font::bold));
     g.drawText("GATE", 252, 39, 34, 12, juce::Justification::centred);
-
     g.setColour(juce::Colour(0xff08090b));
     g.fillEllipse(ledX - 2.0f, ledY - 2.0f, 18.0f, 18.0f);
-
-    const juce::Colour ledOff(0xff3a1408);
-    const juce::Colour ledOn(0xffff3b00);
+    const juce::Colour ledOff(0xff3a1408), ledOn(th.scopeTrace);
     g.setColour(ledOff.interpolatedWith(ledOn, ledBrightness_));
     g.fillEllipse(ledX, ledY, 14.0f, 14.0f);
-
-    if (ledBrightness_ > 0.05f) {
-        g.setColour(ledOn.withAlpha(ledBrightness_ * 0.60f));
-        g.fillEllipse(ledX - 5.0f, ledY - 5.0f, 24.0f, 24.0f);
-    }
-
-    const float rightX = float(artW + 20);
-    const float rightW = float(1140 - artW - 30);
-    const float fullY = 10.0f;
-    const float fullH = 725.0f;
-    const float vcoW = 376.0f;
-    const float lfoX = rightX + vcoW + 6.0f;
-    const float lfoW = rightW - vcoW - 6.0f;
-
-    if (tricolorSkin_) {
-        g.saveState();
-        juce::Path clip;
-        clip.addRoundedRectangle(rightX, fullY, rightW, fullH, 8.0f);
-        g.reduceClipRegion(clip);
-
-        // Top band: Soft pearl-white (easy on eyes, super readable)
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff4f6fa), rightX, 10.0f,
-                                               juce::Colour(0xffe2e7f0), rightX, 311.0f, false));
-        g.fillRect(rightX, 10.0f, rightW, 302.0f);
-
-        // Middle band: Deep Russian Blue
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff0044cc), rightX, 311.0f,
-                                               juce::Colour(0xff002885), rightX, 499.0f, false));
-        g.fillRect(rightX, 311.0f, rightW, 189.0f);
-
-        // Bottom band: Deep Russian Red
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffde2418), rightX, 499.0f,
-                                               juce::Colour(0xff99130b), rightX, 735.0f, false));
-        g.fillRect(rightX, 499.0f, rightW, 237.0f);
+    if (ledBrightness_ > 0.05f) { g.setColour(ledOn.withAlpha(ledBrightness_ * 0.60f)); g.fillEllipse(ledX - 5.0f, ledY - 5.0f, 24.0f, 24.0f); }
+    const float rightX = float(artW + 20), rightW = float(1140 - artW - 30);
+    const float fullY = 10.0f, fullH = 725.0f, vcoW = 376.0f;
+    const float lfoX = rightX + vcoW + 6.0f, lfoW = rightW - vcoW - 6.0f;
+    auto drawAmigaBevelCard = [&g](float x, float y, float w, float h) {
+        g.setColour(juce::Colour(0xffa6a9b0)); g.fillRect(x, y, w, h);
+        g.setColour(juce::Colour(0xfff2f4f8)); g.fillRect(x, y, w, 2.0f); g.fillRect(x, y, 2.0f, h);
+        g.setColour(juce::Colour(0xff363940)); g.fillRect(x, y + h - 2.0f, w, 2.0f); g.fillRect(x + w - 2.0f, y, 2.0f, h);
+    };
+    if (th.isAmigaBevel) {
+        drawAmigaBevelCard(rightX, 10.0f, rightW, 46.0f); drawAmigaBevelCard(rightX, 62.0f, rightW, 120.0f);
+        drawAmigaBevelCard(rightX, 188.0f, rightW, 120.0f); drawAmigaBevelCard(rightX, 314.0f, vcoW, 92.0f);
+        drawAmigaBevelCard(lfoX, 314.0f, lfoW, 92.0f); drawAmigaBevelCard(rightX, 412.0f, rightW, 84.0f);
+        drawAmigaBevelCard(rightX, 502.0f, rightW, 233.0f);
+    } else if (th.isRusFlag) {
+        g.saveState(); juce::Path clip; clip.addRoundedRectangle(rightX, fullY, rightW, fullH, 8.0f); g.reduceClipRegion(clip);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff4f6fa), rightX, 10.0f, juce::Colour(0xffe2e7f0), rightX, 311.0f, false)); g.fillRect(rightX, 10.0f, rightW, 302.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff0044cc), rightX, 311.0f, juce::Colour(0xff002885), rightX, 499.0f, false)); g.fillRect(rightX, 311.0f, rightW, 189.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffde2418), rightX, 499.0f, juce::Colour(0xff99130b), rightX, 735.0f, false)); g.fillRect(rightX, 499.0f, rightW, 237.0f);
         g.restoreState();
-
-        // White band cards + dark-grey dividers
         g.setColour(juce::Colours::white.withAlpha(0.55f));
-        g.fillRoundedRectangle(rightX + 4.0f, 12.0f, rightW - 8.0f, 44.0f, 6.0f);
-        g.fillRoundedRectangle(rightX + 4.0f, 62.0f, rightW - 8.0f, 120.0f, 6.0f);
-        g.fillRoundedRectangle(rightX + 4.0f, 188.0f, rightW - 8.0f, 120.0f, 6.0f);
-
+        g.fillRoundedRectangle(rightX + 4.0f, 12.0f, rightW - 8.0f, 44.0f, 6.0f); g.fillRoundedRectangle(rightX + 4.0f, 62.0f, rightW - 8.0f, 120.0f, 6.0f); g.fillRoundedRectangle(rightX + 4.0f, 188.0f, rightW - 8.0f, 120.0f, 6.0f);
         g.setColour(juce::Colour(0xff7d8594));
-        g.drawRoundedRectangle(rightX + 4.0f, 12.0f, rightW - 8.0f, 44.0f, 6.0f, 1.3f);
-        g.drawRoundedRectangle(rightX + 4.0f, 62.0f, rightW - 8.0f, 120.0f, 6.0f, 1.3f);
-        g.drawRoundedRectangle(rightX + 4.0f, 188.0f, rightW - 8.0f, 120.0f, 6.0f, 1.3f);
-
-        // Blue & Red band cards
+        g.drawRoundedRectangle(rightX + 4.0f, 12.0f, rightW - 8.0f, 44.0f, 6.0f, 1.3f); g.drawRoundedRectangle(rightX + 4.0f, 62.0f, rightW - 8.0f, 120.0f, 6.0f, 1.3f); g.drawRoundedRectangle(rightX + 4.0f, 188.0f, rightW - 8.0f, 120.0f, 6.0f, 1.3f);
         g.setColour(juce::Colour(0xff080b12).withAlpha(0.24f));
-        g.fillRoundedRectangle(rightX + 4.0f, 314.0f, vcoW - 4.0f, 92.0f, 6.0f);
-        g.fillRoundedRectangle(lfoX, 314.0f, lfoW - 4.0f, 92.0f, 6.0f);
-        g.fillRoundedRectangle(rightX + 4.0f, 412.0f, rightW - 8.0f, 84.0f, 6.0f);
-        g.fillRoundedRectangle(rightX + 4.0f, 502.0f, rightW - 8.0f, 231.0f, 6.0f);
-
+        g.fillRoundedRectangle(rightX + 4.0f, 314.0f, vcoW - 4.0f, 92.0f, 6.0f); g.fillRoundedRectangle(lfoX, 314.0f, lfoW - 4.0f, 92.0f, 6.0f);
+        g.fillRoundedRectangle(rightX + 4.0f, 412.0f, rightW - 8.0f, 84.0f, 6.0f); g.fillRoundedRectangle(rightX + 4.0f, 502.0f, rightW - 8.0f, 231.0f, 6.0f);
         g.setColour(juce::Colours::white.withAlpha(0.65f));
-        g.drawRoundedRectangle(rightX + 4.0f, 314.0f, vcoW - 4.0f, 92.0f, 6.0f, 1.1f);
-        g.drawRoundedRectangle(lfoX, 314.0f, lfoW - 4.0f, 92.0f, 6.0f, 1.1f);
-        g.drawRoundedRectangle(rightX + 4.0f, 412.0f, rightW - 8.0f, 84.0f, 6.0f, 1.1f);
-        g.drawRoundedRectangle(rightX + 4.0f, 502.0f, rightW - 8.0f, 231.0f, 6.0f, 1.1f);
-
-        g.setColour(juce::Colour(0xff7a8291));
-        g.drawRoundedRectangle(rightX, fullY, rightW, fullH, 8.0f, 2.0f);
+        g.drawRoundedRectangle(rightX + 4.0f, 314.0f, vcoW - 4.0f, 92.0f, 6.0f, 1.1f); g.drawRoundedRectangle(lfoX, 314.0f, lfoW - 4.0f, 92.0f, 6.0f, 1.1f);
+        g.drawRoundedRectangle(rightX + 4.0f, 412.0f, rightW - 8.0f, 84.0f, 6.0f, 1.1f); g.drawRoundedRectangle(rightX + 4.0f, 502.0f, rightW - 8.0f, 231.0f, 6.0f, 1.1f);
+        g.setColour(juce::Colour(0xff7a8291)); g.drawRoundedRectangle(rightX, fullY, rightW, fullH, 8.0f, 2.0f);
     } else {
-        g.setColour(juce::Colour(0xff191a1f));
-        g.fillRoundedRectangle(rightX, 10.0f, rightW, 46.0f, 6.0f);
-        g.fillRoundedRectangle(rightX, 62.0f, rightW, 120.0f, 6.0f);
-        g.fillRoundedRectangle(rightX, 188.0f, rightW, 120.0f, 6.0f);
-        g.fillRoundedRectangle(rightX, 314.0f, vcoW, 92.0f, 6.0f);
-        g.fillRoundedRectangle(lfoX, 314.0f, lfoW, 92.0f, 6.0f);
-        g.fillRoundedRectangle(rightX, 412.0f, rightW, 84.0f, 6.0f);
+        g.setColour(juce::Colour(th.cardBg));
+        g.fillRoundedRectangle(rightX, 10.0f, rightW, 46.0f, 6.0f); g.fillRoundedRectangle(rightX, 62.0f, rightW, 120.0f, 6.0f);
+        g.fillRoundedRectangle(rightX, 188.0f, rightW, 120.0f, 6.0f); g.fillRoundedRectangle(rightX, 314.0f, vcoW, 92.0f, 6.0f);
+        g.fillRoundedRectangle(lfoX, 314.0f, lfoW, 92.0f, 6.0f); g.fillRoundedRectangle(rightX, 412.0f, rightW, 84.0f, 6.0f);
         g.fillRoundedRectangle(rightX, 502.0f, rightW, 233.0f, 6.0f);
-
-        g.setColour(juce::Colour(0xff32353f));
-        g.drawRoundedRectangle(rightX, 10.0f, rightW, 46.0f, 6.0f, 1.0f);
-        g.drawRoundedRectangle(rightX, 62.0f, rightW, 120.0f, 6.0f, 1.0f);
-        g.drawRoundedRectangle(rightX, 188.0f, rightW, 120.0f, 6.0f, 1.0f);
-        g.drawRoundedRectangle(rightX, 314.0f, vcoW, 92.0f, 6.0f, 1.0f);
-        g.drawRoundedRectangle(lfoX, 314.0f, lfoW, 92.0f, 6.0f, 1.0f);
-        g.drawRoundedRectangle(rightX, 412.0f, rightW, 84.0f, 6.0f, 1.0f);
-        g.drawRoundedRectangle(rightX, 502.0f, rightW, 233.0f, 6.0f, 1.0f);
+        g.setColour(juce::Colour(th.cardBorder));
+        g.drawRoundedRectangle(rightX, 10.0f, rightW, 46.0f, 6.0f, 1.2f); g.drawRoundedRectangle(rightX, 62.0f, rightW, 120.0f, 6.0f, 1.2f);
+        g.drawRoundedRectangle(rightX, 188.0f, rightW, 120.0f, 6.0f, 1.2f); g.drawRoundedRectangle(rightX, 314.0f, vcoW, 92.0f, 6.0f, 1.2f);
+        g.drawRoundedRectangle(lfoX, 314.0f, lfoW, 92.0f, 6.0f, 1.2f); g.drawRoundedRectangle(rightX, 412.0f, rightW, 84.0f, 6.0f, 1.2f);
+        g.drawRoundedRectangle(rightX, 502.0f, rightW, 233.0f, 6.0f, 1.2f);
     }
-
-    g.setColour(tricolorSkin_ ? juce::Colour(0xffffd166) : juce::Colour(0xffff7733));
-    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+    g.setColour(juce::Colour(th.secTitle1)); g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
     g.drawText("DUAL VCO // PSY-BASS", int(rightX + 10), 317, 160, 15, juce::Justification::centredLeft);
     g.drawText("LFO // MOD MATRIX", int(lfoX + 10), 317, 140, 15, juce::Justification::centredLeft);
-
-    g.setColour(tricolorSkin_ ? juce::Colours::white : juce::Colour(0xff4ea8de));
+    g.setColour(juce::Colour(th.secTitle2));
     g.drawText("STEREO BBD CHORUS // TAPE DELAY", int(rightX + 10), 415, 250, 15, juce::Justification::centredLeft);
-
-    const float lfoLedX = lfoX + 146.0f;
-const float lfoLedY = 319.0f;
-g.setColour(juce::Colour(0xff0b0c0e));
-g.fillEllipse(lfoLedX - 1.5f, lfoLedY - 1.5f, 13.0f, 13.0f);
-const juce::Colour lfoOff(0xff0b2e3a);
-const juce::Colour lfoOn(0xff00d4ff);
-g.setColour(lfoOff.interpolatedWith(lfoOn, lfoLedBrightness_));
-g.fillEllipse(lfoLedX, lfoLedY, 10.0f, 10.0f);
-g.setColour(juce::Colour(0xff3d4048));
-g.drawRect(juce::Rectangle<int>(0, 0, 1140, 745).reduced(1), 2);
-busyPainting_ = false;
+    const float lfoLedX = lfoX + 146.0f, lfoLedY = 319.0f;
+    g.setColour(juce::Colour(0xff0b0c0e)); g.fillEllipse(lfoLedX - 1.5f, lfoLedY - 1.5f, 13.0f, 13.0f);
+    const juce::Colour lfoOff(0xff0b2e3a), lfoOn(th.scopeTrace);
+    g.setColour(lfoOff.interpolatedWith(lfoOn, lfoLedBrightness_)); g.fillEllipse(lfoLedX, lfoLedY, 10.0f, 10.0f);
+    g.setColour(juce::Colour(th.cardBorder)); g.drawRect(juce::Rectangle<int>(0, 0, 1140, 745).reduced(1), 2);
+    busyPainting_ = false;
 }
 void TD3MOAudioProcessorEditor::resized() {
 const float sx = float(getWidth()) / 1140.0f;
@@ -937,10 +921,10 @@ prevPresetBtn_.setBounds(consoleX, 21, 22, 26);
     rndAllBtn_.setBounds(consoleX + 477, 21, 52, 26);
     dup16Btn_.setBounds(consoleX + 531, 21, 44, 26);
     transposeLabel_.setBounds(0, 0, 0, 0);
-    transposeSlider_.setBounds(consoleX + 578, 21, 96, 26);
-    clearSeqBtn_.setBounds(consoleX + 677, 21, 44, 26);
-    skinBtn_.setBounds(consoleX + 723, 21, 44, 26);
-    aboutBtn_.setBounds(consoleX + 769, 21, 48, 26);
+    transposeSlider_.setBounds(consoleX + 577, 21, 80, 26);
+    clearSeqBtn_.setBounds(consoleX + 659, 21, 40, 26);
+    skinBox_.setBounds(consoleX + 701, 21, 74, 26);
+    aboutBtn_.setBounds(consoleX + 777, 21, 40, 26);
 const int topRowY = 68;
 const int botRowY = 194;
 const int knobW = 86;
@@ -948,27 +932,28 @@ const int knobH = 88;
 const int labelH = 16;
 // Row 1: 2 Switches + 7 main knobs (CUTOFF, RESONANCE, ENV MOD, NORM DECAY, ACC DECAY, ACCENT, ACC RES)
 const int switchW = 82;
-waveformLabel_.setBounds(consoleX, topRowY + 2, switchW, labelH);
-waveformSwitch_.setBounds(consoleX, topRowY + 20, switchW, 28);
-subOctaveLabel_.setBounds(consoleX, topRowY + 56, switchW, labelH);
-subOctaveSwitch_.setBounds(consoleX, topRowY + 74, switchW, 28);
-const int startX1 = consoleX + switchW + 8;
-const int stepX1 = (consoleW - switchW - 8) / 7;
+const int colStep = consoleW / 8;
+auto colX = [consoleX, colStep](int col, int itemW) {
+return consoleX + col * colStep + (colStep - itemW) / 2;
+};
+waveformLabel_.setBounds(colX(0, switchW), topRowY + 2, switchW, labelH);
+waveformSwitch_.setBounds(colX(0, switchW), topRowY + 20, switchW, 28);
+subOctaveLabel_.setBounds(colX(0, switchW), topRowY + 56, switchW, labelH);
+subOctaveSwitch_.setBounds(colX(0, switchW), topRowY + 74, switchW, 28);
 for (size_t i = 0; i < 7 && i < knobs_.size(); ++i) {
-const int x = startX1 + int(i) * stepX1 + (stepX1 - knobW) / 2;
+const int x = colX(int(i) + 1, knobW);
 knobs_[i].label->setBounds(x, topRowY + 2, knobW, labelH);
 knobs_[i].slider->setBounds(x, topRowY + 18, knobW, knobH);
+knobs_[i].slider->setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 15);
 }
-// Row 2: FM ENV switch + 7 modded knobs (indices 7..13)
-fmEnvLabel_.setBounds(consoleX, botRowY + 28, switchW, labelH);
-fmEnvSwitch_.setBounds(consoleX, botRowY + 46, switchW, 28);
+fmEnvLabel_.setBounds(colX(0, switchW), botRowY + 28, switchW, labelH);
+fmEnvSwitch_.setBounds(colX(0, switchW), botRowY + 46, switchW, 28);
 for (size_t i = 7; i < 14 && i < knobs_.size(); ++i) {
-const int idx = int(i - 7);
-const int x = startX1 + idx * stepX1 + (stepX1 - knobW) / 2;
+const int x = colX(int(i - 7) + 1, knobW);
 knobs_[i].label->setBounds(x, botRowY + 2, knobW, labelH);
 knobs_[i].slider->setBounds(x, botRowY + 18, knobW, knobH);
+knobs_[i].slider->setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 15);
 }
-// Row 3 Left: OSC 2 Psy-Bass Section (knobs 14..17)
 const int osc2Y = 318;
 osc2WaveLabel_.setBounds(consoleX + 2, osc2Y + 24, 82, 14);
 osc2WaveBox_.setBounds(consoleX + 2, osc2Y + 40, 82, 24);
@@ -998,19 +983,16 @@ knobs_[19 + s].slider->setBounds(sxPos + 13, osc2Y + 36, 68, 50);
 }
 // Row 4: Stereo BBD Chorus & Tape Delay (y = 416, knobs 22..25 + delayTimeBox_)
 const int fxY = 418;
-// Chorus Mix & Rate (knobs 22, 23)
-knobs_[22].label->setBounds(consoleX + 180, fxY + 2, 86, 13);
-knobs_[22].slider->setBounds(consoleX + 180, fxY + 15, 86, 62);
-knobs_[23].label->setBounds(consoleX + 276, fxY + 2, 86, 13);
-knobs_[23].slider->setBounds(consoleX + 276, fxY + 15, 86, 62);
-// Delay Mix (knob 24) + Delay Time ComboBox + Delay FB (knob 25)
-knobs_[24].label->setBounds(consoleX + 410, fxY + 2, 86, 13);
-knobs_[24].slider->setBounds(consoleX + 410, fxY + 15, 86, 62);
-delayTimeLabel_.setBounds(consoleX + 506, fxY + 18, 96, 14);
-delayTimeBox_.setBounds(consoleX + 506, fxY + 36, 96, 24);
-knobs_[25].label->setBounds(consoleX + 612, fxY + 2, 86, 13);
-knobs_[25].slider->setBounds(consoleX + 612, fxY + 15, 86, 62);
-// Sequencer Top Bar (y = 510)
+knobs_[22].label->setBounds(colX(2, knobW), fxY + 2, knobW, 13);
+knobs_[22].slider->setBounds(colX(2, knobW), fxY + 15, knobW, 62);
+knobs_[23].label->setBounds(colX(3, knobW), fxY + 2, knobW, 13);
+knobs_[23].slider->setBounds(colX(3, knobW), fxY + 15, knobW, 62);
+knobs_[24].label->setBounds(colX(4, knobW), fxY + 2, knobW, 13);
+knobs_[24].slider->setBounds(colX(4, knobW), fxY + 15, knobW, 62);
+delayTimeLabel_.setBounds(colX(5, 92), fxY + 18, 92, 14);
+delayTimeBox_.setBounds(colX(5, 92), fxY + 36, 92, 24);
+knobs_[25].label->setBounds(colX(6, knobW), fxY + 2, knobW, 13);
+knobs_[25].slider->setBounds(colX(6, knobW), fxY + 15, knobW, 62);
 const int seqTopY = 510;
 runStopBtn_.setBounds(consoleX, seqTopY, 82, 24);
 hostSyncBtn_.setBounds(consoleX + 86, seqTopY, 76, 24);
@@ -1079,52 +1061,42 @@ void TD3MOAudioProcessorEditor::addKnob(const juce::String& paramID, const juce:
 }
 
 void TD3MOAudioProcessorEditor::applySkinColors() {
+    const auto& th = kSkins[std::clamp(skinMode_, 0, 10)];
     for (size_t i = 0; i < knobs_.size(); ++i) {
         const bool isAccent = knobs_[i].slider->getProperties().getWithDefault("isAccent", false);
-        if (tricolorSkin_ && i < 14) {
-            knobs_[i].slider->setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xffffffff));
-            knobs_[i].slider->setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xff080a0f));
-            knobs_[i].slider->setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff141820));
-            knobs_[i].label->setColour(juce::Label::textColourId, juce::Colour(0xff05070b));
-        } else if (tricolorSkin_) {
+        if (th.isRusFlag && i >= 14) {
             knobs_[i].slider->setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff14161b));
             knobs_[i].slider->setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xfff2f4f8));
             knobs_[i].slider->setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff3d4350));
             knobs_[i].label->setColour(juce::Label::textColourId, isAccent ? juce::Colour(0xffffd166) : juce::Colours::white);
         } else {
-            knobs_[i].slider->setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff14161b));
-            knobs_[i].slider->setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xfff2f4f8));
-            knobs_[i].slider->setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff2e323c));
-            knobs_[i].label->setColour(juce::Label::textColourId, isAccent ? juce::Colour(0xffff7733) : juce::Colour(0xffd4d6dc));
+            knobs_[i].slider->setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(th.boxBg));
+            knobs_[i].slider->setColour(juce::Slider::textBoxTextColourId, juce::Colour(th.boxText));
+            knobs_[i].slider->setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(th.boxOutline));
+            knobs_[i].label->setColour(juce::Label::textColourId, juce::Colour(isAccent ? th.labelAccent : th.labelNormal));
         }
-        // Force JUCE Slider TextBox label to pick up the new colours immediately
         for (int c = 0; c < knobs_[i].slider->getNumChildComponents(); ++c) {
             if (auto* lbl = dynamic_cast<juce::Label*>(knobs_[i].slider->getChildComponent(c))) {
-                lbl->setColour(juce::Label::backgroundColourId,
-                               knobs_[i].slider->findColour(juce::Slider::textBoxBackgroundColourId));
-                lbl->setColour(juce::Label::textColourId,
-                               knobs_[i].slider->findColour(juce::Slider::textBoxTextColourId));
-                lbl->setColour(juce::Label::outlineColourId,
-                               knobs_[i].slider->findColour(juce::Slider::textBoxOutlineColourId));
+                lbl->setColour(juce::Label::backgroundColourId, knobs_[i].slider->findColour(juce::Slider::textBoxBackgroundColourId));
+                lbl->setColour(juce::Label::textColourId, knobs_[i].slider->findColour(juce::Slider::textBoxTextColourId));
+                lbl->setColour(juce::Label::outlineColourId, knobs_[i].slider->findColour(juce::Slider::textBoxOutlineColourId));
             }
         }
     }
-    const auto swCol = tricolorSkin_ ? juce::Colour(0xff05070b) : juce::Colour(0xffcccccc);
+    const juce::Colour swCol(th.labelNormal);
     waveformLabel_.setColour(juce::Label::textColourId, swCol);
     subOctaveLabel_.setColour(juce::Label::textColourId, swCol);
     fmEnvLabel_.setColour(juce::Label::textColourId, swCol);
+    lfoRetrigLabel_.setColour(juce::Label::textColourId, th.isRusFlag ? juce::Colours::white : swCol);
+    osc2WaveLabel_.setColour(juce::Label::textColourId, juce::Colour(th.secTitle1));
+    delayTimeLabel_.setColour(juce::Label::textColourId, juce::Colour(th.secTitle2));
 
-    // Style Transpose slider & its TR value box to match the active skin
-    const auto trBg  = tricolorSkin_ ? juce::Colour(0xffffffff) : juce::Colour(0xff14161b);
-    const auto trTxt = tricolorSkin_ ? juce::Colour(0xff080a0f) : juce::Colour(0xfff2f4f8);
-    const auto trOut = tricolorSkin_ ? juce::Colour(0xff141820) : juce::Colour(0xff2e323c);
+    const juce::Colour trBg(th.boxBg), trTxt(th.boxText), trOut(th.boxOutline);
     transposeSlider_.setColour(juce::Slider::textBoxBackgroundColourId, trBg);
     transposeSlider_.setColour(juce::Slider::textBoxTextColourId, trTxt);
     transposeSlider_.setColour(juce::Slider::textBoxOutlineColourId, trOut);
-    transposeSlider_.setColour(juce::Slider::backgroundColourId,
-                               tricolorSkin_ ? juce::Colour(0xff6b7280) : juce::Colour(0xff262932));
-    transposeSlider_.setColour(juce::Slider::trackColourId,
-                               tricolorSkin_ ? juce::Colour(0xff0039a6) : juce::Colour(0xffff5500));
+    transposeSlider_.setColour(juce::Slider::backgroundColourId, juce::Colour(th.cardBorder));
+    transposeSlider_.setColour(juce::Slider::trackColourId, juce::Colour(th.scopeTrace));
     for (int c = 0; c < transposeSlider_.getNumChildComponents(); ++c) {
         if (auto* lbl = dynamic_cast<juce::Label*>(transposeSlider_.getChildComponent(c))) {
             lbl->setColour(juce::Label::backgroundColourId, trBg);

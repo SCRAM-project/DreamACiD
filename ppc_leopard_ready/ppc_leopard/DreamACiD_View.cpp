@@ -9,6 +9,32 @@ extern "C" __attribute__((visibility("default"))) ComponentResult DreamACiD_View
     return ComponentEntryPoint<DreamACiD_View>::Dispatch(params, obj);
 }
 
+struct PpcSkin {
+    const char* name;
+    float bgR, bgG, bgB;
+    float cardR, cardG, cardB;
+    float brdR, brdG, brdB;
+    float lblR, lblG, lblB;
+    float accR, accG, accB;
+    float boxR, boxG, boxB;
+    float txtR, txtG, txtB;
+    float trR, trG, trB;
+    bool isAmiga;
+    bool isRus;
+};
+static const PpcSkin kPpcSkins[11] = {
+    { "DARK",       0.08f,0.085f,0.10f, 0.10f,0.11f,0.13f, 0.22f,0.24f,0.28f, 0.90f,0.92f,0.95f, 1.00f,0.47f,0.20f, 0.08f,0.09f,0.11f, 0.95f,0.96f,0.98f, 1.00f,0.40f,0.00f, false, false },
+    { "AMIGA",      0.56f,0.57f,0.60f,  0.65f,0.66f,0.69f, 0.95f,0.96f,0.98f, 0.04f,0.05f,0.07f, 0.55f,0.11f,0.00f, 0.04f,0.05f,0.06f, 0.22f,1.00f,0.08f, 0.22f,1.00f,0.08f, true,  false },
+    { "RUS",        0.08f,0.085f,0.10f, 0.95f,0.96f,0.98f, 0.50f,0.54f,0.60f, 0.03f,0.04f,0.06f, 0.03f,0.04f,0.06f, 1.00f,1.00f,1.00f, 0.04f,0.05f,0.08f, 1.00f,0.40f,0.00f, false, true  },
+    { "303 SILVER", 0.72f,0.74f,0.77f,  0.81f,0.83f,0.86f, 0.29f,0.31f,0.35f, 0.07f,0.08f,0.10f, 0.70f,0.21f,0.00f, 0.07f,0.08f,0.09f, 1.00f,0.69f,0.00f, 1.00f,0.69f,0.00f, false, false },
+    { "ACID UV",    0.05f,0.03f,0.11f,  0.09f,0.05f,0.18f, 0.42f,0.13f,0.66f, 0.91f,0.84f,1.00f, 0.00f,1.00f,0.61f, 0.04f,0.02f,0.08f, 0.00f,1.00f,0.61f, 0.00f,1.00f,0.61f, false, false },
+    { "SOVIET",     0.11f,0.13f,0.11f,  0.16f,0.18f,0.15f, 0.35f,0.40f,0.34f, 0.82f,0.87f,0.78f, 1.00f,0.67f,0.17f, 0.04f,0.07f,0.04f, 0.36f,1.00f,0.42f, 0.36f,1.00f,0.42f, false, false },
+    { "CYBER 2077", 0.04f,0.05f,0.06f,  0.07f,0.08f,0.11f, 0.99f,0.93f,0.04f, 0.89f,0.91f,0.94f, 0.99f,0.93f,0.04f, 0.04f,0.04f,0.06f, 0.99f,0.93f,0.04f, 0.00f,0.94f,1.00f, false, false },
+    { "TR-909",     0.76f,0.74f,0.69f,  0.85f,0.84f,0.78f, 0.36f,0.35f,0.31f, 0.10f,0.10f,0.09f, 0.85f,0.31f,0.00f, 0.11f,0.11f,0.09f, 1.00f,0.47f,0.13f, 1.00f,0.40f,0.00f, false, false },
+    { "MS-DOS",     0.00f,0.00f,0.40f,  0.00f,0.00f,0.52f, 0.00f,0.67f,0.67f, 0.33f,1.00f,1.00f, 1.00f,1.00f,0.33f, 0.00f,0.00f,0.27f, 1.00f,1.00f,0.33f, 0.33f,1.00f,1.00f, false, false },
+    { "GAMEBOY",    0.42f,0.55f,0.06f,  0.55f,0.67f,0.06f, 0.06f,0.22f,0.06f, 0.06f,0.22f,0.06f, 0.19f,0.38f,0.19f, 0.06f,0.22f,0.06f, 0.61f,0.74f,0.06f, 0.61f,0.74f,0.06f, false, false },
+    { "SYNTHWAVE",  0.07f,0.03f,0.14f,  0.11f,0.05f,0.22f, 1.00f,0.16f,0.52f, 0.99f,0.91f,0.95f, 0.00f,0.96f,0.83f, 0.05f,0.02f,0.10f, 0.00f,0.96f,0.83f, 1.00f,0.16f,0.52f, false, false }
+};
 static const float kVirtW = 984.0f;
 static const float kVirtH = 640.0f;
 static const int   kWinW  = 860;
@@ -152,8 +178,8 @@ pascal void ViewTimerCallback(EventLoopTimerRef, void* inUserData) {
 
 DreamACiD_View::DreamACiD_View(AudioUnitCarbonView auv)
     : AUCarbonViewBase(auv), auPtr_(NULL), canvasView_(NULL), timerRef_(NULL),
-      artImage_(NULL), morphedImage_(NULL), srcPixels_(NULL), dstPixels_(NULL), activeKnob_(-1), dragStartY_(0.0f), dragStartNorm_(0.0f),
-      currentPage_(0), tricolorSkin_(false), presetIdx_(0), sizeMode_(0), animPhase_(0.0f), vuLevel_(0.0f) {
+      artImage_(NULL), morphedImage_(NULL), srcPixels_(NULL), dstPixels_(NULL), activeKnob_(-1), draggingLen_(false), dragStartY_(0.0f), dragStartNorm_(0.0f),
+      currentPage_(0), skinMode_(0), presetIdx_(0), sizeMode_(0), animPhase_(0.0f), vuLevel_(0.0f) {
     for (int i = 0; i < 6; ++i) flashTimers_[i] = 0.0f;
     for (int i = 0; i < 16; ++i) stepGlow_[i] = 0.0f;
     BuildLayout();
@@ -452,7 +478,7 @@ void DreamACiD_View::BuildLayout() {
     // Row 4: Stereo BBD Chorus & Tape Delay (indices 22..25)
     const int r4Ids[4] = { kParam_ChorusMix, kParam_ChorusRate, kParam_DelayMix, kParam_DelayFb };
     const char* r4Names[4] = { "CHORUS MIX", "CHORUS RATE", "DELAY MIX", "DELAY FB" };
-    const float r4X[4] = { rx + 110.0f, rx + 225.0f, rx + 365.0f, rx + 585.0f };
+    const float r4X[4] = { rx + 136.0f, rx + 236.0f, rx + 336.0f, rx + 536.0f };
     for (int i = 0; i < 4; ++i) {
         knobs_[22 + i].paramID = r4Ids[i];
         knobs_[22 + i].title = r4Names[i];
@@ -540,101 +566,132 @@ static void DrawLabel(CGContextRef ctx, const char* text, float x, float y, floa
 }
 
 void DreamACiD_View::Draw(CGContextRef ctx, int width, int height) {
-    DrawBox(ctx, 0, 0, float(width), float(height), 0.08f, 0.085f, 0.10f, 1.0f);
+    const PpcSkin& th = kPpcSkins[skinMode_ % 11];
+    DrawBox(ctx, 0, 0, float(width), float(height), th.bgR, th.bgG, th.bgB, 1.0f);
 
-    // Left Art Column (LSD.jpg)
-    DrawBox(ctx, 8, 8, 188, 624, 0.05f, 0.05f, 0.06f, 1.0f);
+    DrawBox(ctx, 8, 8, 188, 434, 0.05f, 0.05f, 0.06f, 1.0f);
     if (artImage_) {
         CGContextSaveGState(ctx);
-        CGContextTranslateCTM(ctx, 10, 630);
+        CGContextTranslateCTM(ctx, 10, 440);
         CGContextScaleCTM(ctx, 1.0f, -1.0f);
         CGContextSetInterpolationQuality(ctx, kCGInterpolationNone);
-        CGContextDrawImage(ctx, CGRectMake(0, 0, 184, 620), morphedImage_ ? morphedImage_ : artImage_);
+        CGContextDrawImage(ctx, CGRectMake(0, 0, 184, 430), morphedImage_ ? morphedImage_ : artImage_);
         CGContextRestoreGState(ctx);
     }
-    DrawBorder(ctx, 8, 8, 188, 624, 1.0f, 0.33f, 0.0f, 1.0f, 1.5f);
+    DrawBorder(ctx, 8, 8, 188, 434, th.brdR, th.brdG, th.brdB, 1.0f, 1.5f);
 
-    // Title Badge
+    DrawBox(ctx, 8, 448, 188, 184, 0.03f, 0.04f, 0.03f, 1.0f);
+    DrawBorder(ctx, 8, 448, 188, 184, th.trR, th.trG, th.trB, 1.0f, 1.5f);
+    DrawLabel(ctx, "PAULA // CRT SCOPE", 14, 452, 9.0f, th.trR, th.trG, th.trB);
+    for (int gx = 1; gx < 6; ++gx) {
+        DrawBox(ctx, 8.0f + gx * (188.0f / 6.0f), 468.0f, 1.0f, 158.0f, th.trR * 0.25f, th.trG * 0.25f, th.trB * 0.25f, 0.6f);
+    }
+    for (int gy = 1; gy < 4; ++gy) {
+        DrawBox(ctx, 12.0f, 468.0f + gy * (158.0f / 4.0f), 180.0f, 1.0f, th.trR * 0.25f, th.trG * 0.25f, th.trB * 0.25f, 0.6f);
+    }
+    if (auPtr_) {
+        CGContextSetRGBStrokeColor(ctx, th.trR, th.trG, th.trB, 1.0f);
+        CGContextSetLineWidth(ctx, 1.6f);
+        const int wp = auPtr_->scopePos_;
+        for (int i = 0; i < 64; ++i) {
+            float s = td3mo_ppc::clampf(auPtr_->scopeBuf_[(wp - 64 + i) & 63], -1.2f, 1.2f);
+            float px = 12.0f + (float(i) / 63.0f) * 180.0f;
+            float py = 547.0f - s * 66.0f;
+            if (i == 0) CGContextMoveToPoint(ctx, px, py);
+            else        CGContextAddLineToPoint(ctx, px, py);
+        }
+        CGContextStrokePath(ctx);
+    }
+
     DrawBox(ctx, 11, 14, 182, 44, 0.04f, 0.045f, 0.06f, 0.86f);
-    DrawBorder(ctx, 11, 14, 182, 44, 1.0f, 0.33f, 0.0f, 0.9f, 1.2f);
-    DrawLabel(ctx, "Dream ACiD v4.1 PPC", 14, 18, 14.5f, 1.0f, 1.0f, 1.0f);
-    DrawLabel(ctx, "sCRAM pROJECT (c) 2027", 14, 38, 9.0f, 1.0f, 0.72f, 0.02f);
+    DrawBorder(ctx, 11, 14, 182, 44, th.trR, th.trG, th.trB, 0.9f, 1.2f);
+    DrawLabel(ctx, "Dream ACiD v4.2 PPC", 14, 18, 14.5f, 1.0f, 1.0f, 1.0f);
+    DrawLabel(ctx, "sCRAM pROJECT (c) 2027", 14, 38, 9.0f, th.trR, th.trG, th.trB);
 
-    // Right Console Background: DARK or RUS Tricolor
     const float rx = 202.0f;
     const float rw = 774.0f;
-    if (tricolorSkin_) {
-DrawBox(ctx, rx, 8.0f,   rw, 266.0f, 0.95f, 0.96f, 0.98f, 1.0f); // White
-DrawBox(ctx, rx, 274.0f, rw, 186.0f, 0.0f,  0.22f, 0.65f, 1.0f); // Blue
-DrawBox(ctx, rx, 460.0f, rw, 172.0f, 0.83f, 0.14f, 0.10f, 1.0f); // Red
-DrawBorder(ctx, rx, 8.0f, rw, 624.0f, 0.50f, 0.54f, 0.60f, 1.0f, 1.8f);
-} else {
-DrawBox(ctx, rx, 8.0f, rw, 624.0f, 0.10f, 0.11f, 0.13f, 1.0f);
-DrawBorder(ctx, rx, 8.0f, rw, 624.0f, 0.22f, 0.24f, 0.28f, 1.0f, 1.2f);
-}
-// Header Action Buttons
-DrawBox(ctx, rx + 8, 16, 22, 26, 0.22f, 0.25f, 0.30f, 1.0f);
-DrawBorder(ctx, rx + 8, 16, 22, 26, 0.55f, 0.60f, 0.68f, 1.0f, 1.0f);
-DrawLabel(ctx, "<", rx + 14, 21, 12.0f, 1.0f, 0.80f, 0.20f);
-DrawBox(ctx, rx + 32, 16, 122, 26, 0.14f, 0.16f, 0.20f, 1.0f);
-DrawBorder(ctx, rx + 32, 16, 122, 26, 0.35f, 0.40f, 0.48f, 1.0f, 1.0f);
-DrawLabel(ctx, td3mo_ppc::SequencerEngine::getFactoryPreset(presetIdx_).name, rx + 37, 22, 10.0f, 1.0f, 1.0f, 1.0f);
-DrawBox(ctx, rx + 156, 16, 22, 26, 0.22f, 0.25f, 0.30f, 1.0f);
-DrawBorder(ctx, rx + 156, 16, 22, 26, 0.55f, 0.60f, 0.68f, 1.0f, 1.0f);
-DrawLabel(ctx, ">", rx + 163, 21, 12.0f, 1.0f, 0.80f, 0.20f);
-DrawBox(ctx, rx + 186, 16, 68, 26, flashTimers_[0] * 0.95f, 0.36f + flashTimers_[0] * 0.3f, 0.71f * (1.0f - flashTimers_[0]), 1.0f);
-DrawLabel(ctx, "MUTATE", rx + 196, 22, 11.0f, 1.0f, 1.0f, 1.0f);
-DrawBox(ctx, rx + 260, 16, 68, 26, 0.18f + flashTimers_[1] * 0.75f, 0.20f + flashTimers_[1] * 0.25f, 0.24f * (1.0f - flashTimers_[1]), 1.0f);
-DrawLabel(ctx, "RND SEQ", rx + 268, 22, 11.0f, 1.0f, 1.0f, 1.0f);
-DrawBox(ctx, rx + 334, 16, 68, 26, 0.80f + flashTimers_[2] * 0.20f, 0.26f + flashTimers_[2] * 0.55f, flashTimers_[2] * 0.2f, 1.0f);
-DrawLabel(ctx, "RND ALL", rx + 342, 22, 11.0f, 1.0f, 1.0f, 1.0f);
-DrawBox(ctx, rx + 408, 16, 56, 26, 0.17f + flashTimers_[3] * 0.75f, 0.30f + flashTimers_[3] * 0.30f, 0.37f * (1.0f - flashTimers_[3]), 1.0f);
-DrawLabel(ctx, "DUP16", rx + 416, 22, 11.0f, 1.0f, 1.0f, 1.0f);
-DrawBox(ctx, rx + 470, 16, 56, 26, 0.15f + flashTimers_[4] * 0.80f, 0.16f, 0.20f, 1.0f);
-DrawLabel(ctx, "CLEAR", rx + 478, 22, 11.0f, 1.0f, 1.0f, 1.0f);
-DrawBox(ctx, rx + 534, 16, 76, 26, 0.08f, 0.42f + flashTimers_[5] * 0.50f, 0.24f + flashTimers_[5] * 0.20f, 1.0f);
-DrawBorder(ctx, rx + 534, 16, 76, 26, 0.25f, 0.75f, 0.45f, 1.0f, 1.0f);
-DrawLabel(ctx, "EXP MID", rx + 544, 22, 10.5f, 1.0f, 1.0f, 1.0f);
-static const char* kSizeLabels[3] = { "100%", "90%", "80%" };
-DrawBox(ctx, rx + 644, 16, 56, 26, 0.16f, 0.18f, 0.22f, 1.0f);
-DrawLabel(ctx, kSizeLabels[sizeMode_ % 3], rx + 656, 22, 11.0f, 0.95f, 0.85f, 0.40f);
-DrawBox(ctx, rx + 706, 16, 60, 26, tricolorSkin_ ? 0.0f : 0.18f, tricolorSkin_ ? 0.22f : 0.20f, tricolorSkin_ ? 0.65f : 0.24f, 1.0f);
-DrawLabel(ctx, tricolorSkin_ ? "RUS" : "DARK", rx + 720, 22, 11.0f, 1.0f, 1.0f, 1.0f);
-// Draw all 26 Knobs
-for (int i = 0; i < 26; ++i) {
-const KnobRect& k = knobs_[i];
-const float norm = GetParamNorm(k.paramID);
-const float cx = k.x + k.w * 0.5f;
-const float cy = k.y + k.h * 0.5f + 6.0f;
-const float rad = k.w * 0.36f;
-const bool darkText = (tricolorSkin_ && i < 14);
-DrawLabel(ctx, k.title, k.x + 4.0f, k.y - 8.0f, 9.5f,
-darkText ? 0.04f : 0.95f, darkText ? 0.05f : 0.95f, darkText ? 0.08f : 0.95f);
-CGContextSetRGBFillColor(ctx, 0.09f, 0.10f, 0.12f, 1.0f);
-CGContextFillEllipseInRect(ctx, CGRectMake(cx - rad, cy - rad, rad * 2.0f, rad * 2.0f));
-CGContextSetRGBStrokeColor(ctx, k.isAccent ? 1.0f : 1.0f, k.isAccent ? 0.35f : 0.75f, 0.05f, 1.0f);
-CGContextSetLineWidth(ctx, 2.0f);
-CGContextStrokeEllipseInRect(ctx, CGRectMake(cx - rad, cy - rad, rad * 2.0f, rad * 2.0f));
-// Pointer line (-135 deg to +135 deg)
-const float ang = (-2.35619f) + norm * 4.71238f;
-CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-CGContextSetLineWidth(ctx, 2.5f);
-CGContextMoveToPoint(ctx, cx, cy);
-CGContextAddLineToPoint(ctx, cx + std::sin(ang) * (rad * 0.85f), cy - std::cos(ang) * (rad * 0.85f));
-CGContextStrokePath(ctx);
-// Value readout box
-char valBuf[16];
-std::snprintf(valBuf, sizeof(valBuf), "%.2f", norm);
-if (darkText) {
-DrawBox(ctx, cx - 22.0f, cy + rad + 3.0f, 44.0f, 13.0f, 1.0f, 1.0f, 1.0f, 1.0f);
-DrawBorder(ctx, cx - 22.0f, cy + rad + 3.0f, 44.0f, 13.0f, 0.08f, 0.10f, 0.14f, 1.0f, 1.0f);
-DrawLabel(ctx, valBuf, cx - 14.0f, cy + rad + 4.0f, 9.0f, 0.04f, 0.05f, 0.08f);
-} else {
-DrawBox(ctx, cx - 22.0f, cy + rad + 3.0f, 44.0f, 13.0f, 0.08f, 0.09f, 0.11f, 1.0f);
-DrawLabel(ctx, valBuf, cx - 14.0f, cy + rad + 4.0f, 9.0f, 0.95f, 0.96f, 0.98f);
-}
-}
-// Delay Time Division Readout
+    if (th.isAmiga) {
+        DrawBox(ctx, rx, 8.0f, rw, 624.0f, th.cardR, th.cardG, th.cardB, 1.0f);
+        DrawBox(ctx, rx, 8.0f, rw, 2.0f, 0.95f, 0.96f, 0.98f, 1.0f);
+        DrawBox(ctx, rx, 8.0f, 2.0f, 624.0f, 0.95f, 0.96f, 0.98f, 1.0f);
+        DrawBox(ctx, rx, 630.0f, rw, 2.0f, 0.21f, 0.22f, 0.25f, 1.0f);
+        DrawBox(ctx, rx + rw - 2.0f, 8.0f, 2.0f, 624.0f, 0.21f, 0.22f, 0.25f, 1.0f);
+    } else if (th.isRus) {
+        DrawBox(ctx, rx, 8.0f,   rw, 266.0f, 0.95f, 0.96f, 0.98f, 1.0f);
+        DrawBox(ctx, rx, 274.0f, rw, 186.0f, 0.0f,  0.22f, 0.65f, 1.0f);
+        DrawBox(ctx, rx, 460.0f, rw, 172.0f, 0.83f, 0.14f, 0.10f, 1.0f);
+        DrawBorder(ctx, rx, 8.0f, rw, 624.0f, 0.50f, 0.54f, 0.60f, 1.0f, 1.8f);
+    } else {
+        DrawBox(ctx, rx, 8.0f, rw, 624.0f, th.cardR, th.cardG, th.cardB, 1.0f);
+        DrawBorder(ctx, rx, 8.0f, rw, 624.0f, th.brdR, th.brdG, th.brdB, 1.0f, 1.4f);
+    }
+
+    DrawBox(ctx, rx + 8, 16, 22, 26, 0.22f, 0.25f, 0.30f, 1.0f);
+    DrawBorder(ctx, rx + 8, 16, 22, 26, 0.55f, 0.60f, 0.68f, 1.0f, 1.0f);
+    DrawLabel(ctx, "<", rx + 14, 21, 12.0f, 1.0f, 0.80f, 0.20f);
+    DrawBox(ctx, rx + 32, 16, 122, 26, 0.14f, 0.16f, 0.20f, 1.0f);
+    DrawBorder(ctx, rx + 32, 16, 122, 26, 0.35f, 0.40f, 0.48f, 1.0f, 1.0f);
+    DrawLabel(ctx, td3mo_ppc::SequencerEngine::getFactoryPreset(presetIdx_).name, rx + 37, 22, 10.0f, 1.0f, 1.0f, 1.0f);
+    DrawBox(ctx, rx + 156, 16, 22, 26, 0.22f, 0.25f, 0.30f, 1.0f);
+    DrawBorder(ctx, rx + 156, 16, 22, 26, 0.55f, 0.60f, 0.68f, 1.0f, 1.0f);
+    DrawLabel(ctx, ">", rx + 163, 21, 12.0f, 1.0f, 0.80f, 0.20f);
+    DrawBox(ctx, rx + 186, 16, 68, 26, flashTimers_[0] * 0.95f, 0.36f + flashTimers_[0] * 0.3f, 0.71f * (1.0f - flashTimers_[0]), 1.0f);
+    DrawLabel(ctx, "MUTATE", rx + 196, 22, 11.0f, 1.0f, 1.0f, 1.0f);
+    DrawBox(ctx, rx + 260, 16, 68, 26, 0.18f + flashTimers_[1] * 0.75f, 0.20f + flashTimers_[1] * 0.25f, 0.24f * (1.0f - flashTimers_[1]), 1.0f);
+    DrawLabel(ctx, "RND SEQ", rx + 268, 22, 11.0f, 1.0f, 1.0f, 1.0f);
+    DrawBox(ctx, rx + 334, 16, 68, 26, 0.80f + flashTimers_[2] * 0.20f, 0.26f + flashTimers_[2] * 0.55f, flashTimers_[2] * 0.2f, 1.0f);
+    DrawLabel(ctx, "RND ALL", rx + 342, 22, 11.0f, 1.0f, 1.0f, 1.0f);
+    DrawBox(ctx, rx + 408, 16, 56, 26, 0.17f + flashTimers_[3] * 0.75f, 0.30f + flashTimers_[3] * 0.30f, 0.37f * (1.0f - flashTimers_[3]), 1.0f);
+    DrawLabel(ctx, "DUP16", rx + 416, 22, 11.0f, 1.0f, 1.0f, 1.0f);
+    DrawBox(ctx, rx + 470, 16, 56, 26, 0.15f + flashTimers_[4] * 0.80f, 0.16f, 0.20f, 1.0f);
+    DrawLabel(ctx, "CLEAR", rx + 478, 22, 11.0f, 1.0f, 1.0f, 1.0f);
+    DrawBox(ctx, rx + 534, 16, 76, 26, 0.08f, 0.42f + flashTimers_[5] * 0.50f, 0.24f + flashTimers_[5] * 0.20f, 1.0f);
+    DrawBorder(ctx, rx + 534, 16, 76, 26, 0.25f, 0.75f, 0.45f, 1.0f, 1.0f);
+    DrawLabel(ctx, "EXP MID", rx + 544, 22, 10.5f, 1.0f, 1.0f, 1.0f);
+    static const char* kSizeLabels[3] = { "100%", "90%", "80%" };
+    DrawBox(ctx, rx + 644, 16, 56, 26, 0.16f, 0.18f, 0.22f, 1.0f);
+    DrawLabel(ctx, kSizeLabels[sizeMode_ % 3], rx + 656, 22, 11.0f, 0.95f, 0.85f, 0.40f);
+    DrawBox(ctx, rx + 706, 16, 62, 26, th.boxR, th.boxG, th.boxB, 1.0f);
+    DrawBorder(ctx, rx + 706, 16, 62, 26, th.brdR, th.brdG, th.brdB, 1.0f, 1.0f);
+    DrawLabel(ctx, th.name, rx + 709, 23, 8.5f, th.txtR, th.txtG, th.txtB);
+
+    for (int i = 0; i < 26; ++i) {
+        const KnobRect& k = knobs_[i];
+        const float norm = GetParamNorm(k.paramID);
+        const float cx = k.x + k.w * 0.5f;
+        const float cy = k.y + k.h * 0.5f + 6.0f;
+        const float rad = k.w * 0.36f;
+        const bool rusDark = (th.isRus && i < 14);
+        const float lr = rusDark ? 0.04f : (th.isRus ? 1.0f : (k.isAccent ? th.accR : th.lblR));
+        const float lg = rusDark ? 0.05f : (th.isRus ? 1.0f : (k.isAccent ? th.accG : th.lblG));
+        const float lb = rusDark ? 0.08f : (th.isRus ? 1.0f : (k.isAccent ? th.accB : th.lblB));
+        DrawLabel(ctx, k.title, k.x + 4.0f, k.y - 8.0f, 9.5f, lr, lg, lb);
+
+        CGContextSetRGBFillColor(ctx, 0.09f, 0.10f, 0.12f, 1.0f);
+        CGContextFillEllipseInRect(ctx, CGRectMake(cx - rad, cy - rad, rad * 2.0f, rad * 2.0f));
+        CGContextSetRGBStrokeColor(ctx, k.isAccent ? th.trR : 1.0f, k.isAccent ? th.trG : 0.75f, k.isAccent ? th.trB : 0.05f, 1.0f);
+        CGContextSetLineWidth(ctx, 2.0f);
+        CGContextStrokeEllipseInRect(ctx, CGRectMake(cx - rad, cy - rad, rad * 2.0f, rad * 2.0f));
+
+        const float ang = (-2.35619f) + norm * 4.71238f;
+        CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+        CGContextSetLineWidth(ctx, 2.5f);
+        CGContextMoveToPoint(ctx, cx, cy);
+        CGContextAddLineToPoint(ctx, cx + std::sin(ang) * (rad * 0.85f), cy - std::cos(ang) * (rad * 0.85f));
+        CGContextStrokePath(ctx);
+
+        char valBuf[16];
+        std::snprintf(valBuf, sizeof(valBuf), "%.2f", norm);
+        if (th.isRus && i >= 14) {
+            DrawBox(ctx, cx - 22.0f, cy + rad + 3.0f, 44.0f, 13.0f, 0.08f, 0.09f, 0.11f, 1.0f);
+            DrawLabel(ctx, valBuf, cx - 14.0f, cy + rad + 4.0f, 9.0f, 0.95f, 0.96f, 0.98f);
+        } else {
+            DrawBox(ctx, cx - 22.0f, cy + rad + 3.0f, 44.0f, 13.0f, th.boxR, th.boxG, th.boxB, 1.0f);
+            DrawBorder(ctx, cx - 22.0f, cy + rad + 3.0f, 44.0f, 13.0f, th.brdR, th.brdG, th.brdB, 1.0f, 0.9f);
+            DrawLabel(ctx, valBuf, cx - 14.0f, cy + rad + 4.0f, 9.0f, th.txtR, th.txtG, th.txtB);
+        }
+    }
+    // Delay Time Division Readout
 static const char* kDelayNames[8] = { "1/32", "1/16", "1/16D", "1/8", "1/8D", "1/4", "1/4D", "1/2" };
 int dIdx = static_cast<int>(GetParamNorm(kParam_DelayTime) * 7.0f + 0.5f);
 dIdx = td3mo_ppc::clampi(dIdx, 0, 7);
@@ -668,6 +725,17 @@ DrawBox(ctx, px, 468, 40, 22, (currentPage_ == p) ? 1.0f : 0.15f, (currentPage_ 
 char pLbl[8];
 std::snprintf(pLbl, sizeof(pLbl), "%d-%d", p * 16 + 1, (p + 1) * 16);
 DrawLabel(ctx, pLbl, px + 6, 473, 9.5f, 1.0f, 1.0f, 1.0f);
+}
+{
+const int patLen = td3mo_ppc::clampi(seq.patternLength_, 1, 64);
+const float lx = rx + 600.0f, lw = 166.0f;
+DrawBox(ctx, lx, 468.0f, lw, 22.0f, 0.07f, 0.08f, 0.10f, 1.0f);
+DrawBox(ctx, lx + 1.0f, 469.0f, (lw - 2.0f) * (float(patLen) / 64.0f), 20.0f, 0.95f, 0.35f, 0.02f, 0.85f);
+DrawBorder(ctx, lx, 468.0f, lw, 22.0f, 0.35f, 0.38f, 0.44f, 1.0f, 1.0f);
+for (int d = 1; d < 4; ++d) DrawBox(ctx, lx + lw * (float(d) * 0.25f), 469.0f, 1.0f, 20.0f, 0.25f, 0.27f, 0.32f, 0.8f);
+char lenStr[24];
+std::snprintf(lenStr, sizeof(lenStr), "STEPS: %d/64", patLen);
+DrawLabel(ctx, lenStr, lx + 42.0f, 473.0f, 9.5f, 1.0f, 1.0f, 1.0f);
 }
 const float stepW = (rw - 16.0f) / 16.0f;
 for (int c = 0; c < 16; ++c) {
@@ -728,7 +796,7 @@ ExportMidiPattern();
 sizeMode_ = (sizeMode_ + (rightClick ? 2 : 1)) % 3;
 ApplyWindowSize();
 } else if (x >= rx + 706 && x <= rx + 766) {
-tricolorSkin_ = !tricolorSkin_;
+skinMode_ = (skinMode_ + (rightClick ? 10 : 1)) % 11;
 }
 if (IsCompositWindow()) HIViewSetNeedsDisplay(canvasView_, true); else Draw1Control(canvasView_);
 return;
@@ -747,7 +815,16 @@ td3mo_ppc::SequencerEngine& seq = auPtr_->GetSequencer();
 if (y <= 502) {
 if (x >= rx + 4 && x <= rx + 86) seq.seqRunning_ = !seq.seqRunning_;
 else if (x >= rx + 88 && x <= rx + 170) { seq.hostSync_ = !seq.hostSync_; if (seq.hostSync_) seq.seqRunning_ = true; }
-else {
+else if (x >= rx + 600.0f && x <= rx + 766.0f) {
+if (rightClick) {
+int cur = seq.patternLength_;
+seq.patternLength_ = (cur < 16) ? 16 : ((cur < 32) ? 32 : ((cur < 48) ? 48 : ((cur < 64) ? 64 : 16)));
+} else {
+draggingLen_ = true;
+float norm = td3mo_ppc::clampf((x - (rx + 600.0f)) / 166.0f, 0.0f, 1.0f);
+seq.patternLength_ = td3mo_ppc::clampi(int(norm * 63.0f + 0.5f) + 1, 1, 64);
+}
+} else {
 for (int p = 0; p < 4; ++p) {
 const float px = rx + 420 + p * 44;
 if (x >= px && x <= px + 40) currentPage_ = p;
@@ -780,14 +857,21 @@ return;
 }
 }
 }
-void DreamACiD_View::HandleMouseDrag(float, float y) {
+void DreamACiD_View::HandleMouseDrag(float x, float y) {
+if (draggingLen_ && auPtr_) {
+const float rx = 202.0f;
+float norm = td3mo_ppc::clampf((x - (rx + 600.0f)) / 166.0f, 0.0f, 1.0f);
+auPtr_->GetSequencer().patternLength_ = td3mo_ppc::clampi(int(norm * 63.0f + 0.5f) + 1, 1, 64);
+if (IsCompositWindow()) HIViewSetNeedsDisplay(canvasView_, true); else Draw1Control(canvasView_);
+return;
+}
 if (activeKnob_ >= 0 && activeKnob_ < 26) {
 const float delta = (dragStartY_ - y) / 140.0f;
 SetParamNorm(knobs_[activeKnob_].paramID, dragStartNorm_ + delta);
 if (IsCompositWindow()) HIViewSetNeedsDisplay(canvasView_, true); else Draw1Control(canvasView_);
 }
 }
-void DreamACiD_View::HandleMouseUp() { activeKnob_ = -1; }
+void DreamACiD_View::HandleMouseUp() { activeKnob_ = -1; draggingLen_ = false; }
 void DreamACiD_View::OnTimer() {
     animPhase_ += 0.085f;
     if (animPhase_ > 6.283185f) animPhase_ -= 6.283185f;

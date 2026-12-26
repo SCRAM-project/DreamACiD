@@ -122,6 +122,10 @@ public:
     std::atomic<int> realtimeTranspose_ { 0 };
     int lastHostTranspose_ = 0;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+public:
+    static constexpr int kScopeSize = 256;
+    std::array<float, kScopeSize> scopeBuffer_{};
+    std::atomic<int> scopeWritePos_{0};
 private:
     td3mo::TD3MOSynth synth_;
     struct HeldNote { int channel; int note; };

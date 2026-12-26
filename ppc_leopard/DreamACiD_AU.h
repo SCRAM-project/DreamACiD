@@ -91,6 +91,8 @@ public:
     void LoadPreset(int index);
     void RandomizeAll();
     td3mo_ppc::SequencerEngine& GetSequencer() { return seq_; }
+    float scopeBuf_[64];
+    int scopePos_;
     const td3mo_ppc::TD3MOSynth& GetSynth() const { return synth_; }
 
 private:

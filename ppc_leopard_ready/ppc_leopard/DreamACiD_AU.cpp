@@ -55,7 +55,7 @@ static const ParamDef kParamDefs[kNumDreamACiDParams] = {
 };
 
 DreamACiD_AU::DreamACiD_AU(ComponentInstance inComponentInstance)
-    : MusicDeviceBase(inComponentInstance, 0, 1), currentPreset_(0), activeMpeChannel_(-1), activeMpeNote_(-1), externalMidiHoldSamples_(0), mpePitchSemis_(0.0f), mpePressure_(0.0f), mpeSlideCC74_(0.0f) {
+    : MusicDeviceBase(inComponentInstance, 0, 1), currentPreset_(0), scopePos_(0), activeMpeChannel_(-1), activeMpeNote_(-1), externalMidiHoldSamples_(0), mpePitchSemis_(0.0f), mpePressure_(0.0f), mpeSlideCC74_(0.0f) {
     CreateElements();
     Globals()->UseIndexedParameters(kNumDreamACiDParams);
     for (int i = 0; i < kNumDreamACiDParams; ++i) {
@@ -311,6 +311,7 @@ if (CallHostTransportState(&isPlaying, NULL, NULL, NULL, NULL, NULL) == noErr) {
     hostPlaying = isPlaying;
 }
 for (UInt32 i = 0; i < inNumberFrames; ++i) {
+        if ((i & 7) == 0) { scopeBuf_[scopePos_ & 63] = outL[i]; ++scopePos_; }
 if (!heldNotes_.empty() || externalMidiHoldSamples_ > 0) { if (externalMidiHoldSamples_ > 0) --externalMidiHoldSamples_; } else { seq_.advanceSample(synth_, hostBpm, hostPlaying != 0, hostBeat); }
 float l = 0.0f, r = 0.0f;
 synth_.processStereoSample(l, r);

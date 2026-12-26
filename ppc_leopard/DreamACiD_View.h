@@ -37,10 +37,11 @@ private:
 
     KnobRect knobs_[26];
     int activeKnob_;
+    bool draggingLen_;
     float dragStartY_;
     float dragStartNorm_;
     int currentPage_;
-    bool tricolorSkin_;
+    int skinMode_;
     int presetIdx_;
 };
 

@@ -93,7 +93,7 @@ public:
                             UInt32 inNumberFrames);
 
     virtual bool StreamFormatWritable(AudioUnitScope scope, AudioUnitElement element) { return true; }
-    virtual ComponentResult Version() { return 0x00040100; }
+    virtual ComponentResult Version() { return 0x00040200; }
     virtual UInt32 SupportedNumChannels(const AUChannelInfo** outInfo) const {
         static const AUChannelInfo info = { 0, 2 };
         if (outInfo) *outInfo = &info;
@@ -105,6 +105,8 @@ public:
     void LoadPreset(int index);
     void RandomizeAll();
     td3mo_ppc::SequencerEngine& GetSequencer() { return seq_; }
+    float scopeBuf_[64];
+    int scopePos_;
     const td3mo_ppc::TD3MOSynth& GetSynth() const { return synth_; }
 
 private:

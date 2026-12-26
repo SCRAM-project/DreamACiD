@@ -338,6 +338,8 @@ namespace td3mo {
             if (!slide) {
                 env_ = 1.0f;
                 attackSmooth_ = 0.0f;
+            } else {
+                env_ = std::max(env_, 0.85f);
             }
             if (accent) {
                 const float boost = (0.65f + 0.55f * accentCap_) * accentAmount_;
@@ -852,7 +854,8 @@ namespace td3mo {
             filter_.setMuffler(muffAmt);
 
             const float filtered = filter_.process(vco, vco);
-            const float ampOut = filtered * e.ampEnv;
+            const float cleanGate = (e.ampEnv > 0.0005f) ? e.ampEnv : 0.0f;
+            const float ampOut = filtered * cleanGate;
 
             drive_.setDrive(drv);
             drive_.setTone(toneAmt);
