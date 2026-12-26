@@ -408,6 +408,7 @@ void TD3MOAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock
     activeSeqMidiNote_ = -1;
     seqNoteGateOpen_ = false;
     prevStepSlide_ = false;
+    seqRunning_.store(false, std::memory_order_relaxed);
     currentStep_.store(-1, std::memory_order_relaxed);
     gateActive_.store(false, std::memory_order_relaxed);
     accentActive_.store(false, std::memory_order_relaxed);
@@ -542,7 +543,9 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                     st = steps_[static_cast<size_t>(std::clamp(stepIdx, 0, kMaxSteps - 1))];
                 }
 
-                if (st.gate) {
+                if (!heldNotes_.empty()) {
+                    // Live MIDI from DAW track has priority over internal sequencer
+                } else if (st.gate) {
                     const int tr = realtimeTranspose_.load();
                     const int midiNote = std::clamp(root + st.octave * 12 + st.note + tr, 0, 127);
                     const float vel = st.accent ? 0.95f : 0.58f;
@@ -575,7 +578,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                     gateActive_.store(false, std::memory_order_relaxed);
                     accentActive_.store(false, std::memory_order_relaxed);
                 }
-            } else if (seqNoteGateOpen_ && !prevStepSlide_ && posInStep >= gateRatio) {
+            } else if (heldNotes_.empty() && seqNoteGateOpen_ && !prevStepSlide_ && posInStep >= gateRatio) {
                 if (activeSeqMidiNote_ >= 0) {
                     synth_.noteOff(activeSeqMidiNote_);
                     generatedMidi.addEvent(juce::MidiMessage::noteOff(1, activeSeqMidiNote_), i);
