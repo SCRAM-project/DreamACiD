@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "TD3MODSP.hpp"
+#include "MPEBridge.h"
 #include <vector>
 #include <array>
 #include <atomic>
@@ -59,6 +60,7 @@ public:
     const juce::String getName() const override { return "TD-3-MO Acid Synth"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
+    bool supportsMPE() const override { return true; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 1.5; }
 
@@ -122,7 +124,9 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 private:
     td3mo::TD3MOSynth synth_;
-    std::vector<int> heldNotes_;
+    struct HeldNote { int channel; int note; };
+    std::vector<HeldNote> heldNotes_;
+    td3mo::MPEControllerState mpeState_;
     double sampleRate_ = 44100.0;
 
     mutable juce::SpinLock seqLock_;

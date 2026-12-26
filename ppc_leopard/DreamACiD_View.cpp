@@ -218,7 +218,7 @@ void DreamACiD_View::Draw(CGContextRef ctx, int width, int height) {
     // Title Badge
     DrawBox(ctx, 14, 14, 220, 48, 0.04f, 0.045f, 0.06f, 0.86f);
     DrawBorder(ctx, 14, 14, 220, 48, 1.0f, 0.33f, 0.0f, 0.9f, 1.2f);
-    DrawLabel(ctx, "Dream ACiD v4.0 PPC", 22, 18, 17.0f, 1.0f, 1.0f, 1.0f);
+    DrawLabel(ctx, "Dream ACiD v4.1 PPC", 22, 18, 17.0f, 1.0f, 1.0f, 1.0f);
     DrawLabel(ctx, "sCRAM pROJECT (c) 2027", 22, 40, 10.0f, 1.0f, 0.72f, 0.02f);
 
     // Right Console Background: DARK or RUS Tricolor

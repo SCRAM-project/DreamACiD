@@ -403,6 +403,7 @@ void TD3MOAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock
     sampleRate_ = (sampleRate > 0.0) ? sampleRate : 44100.0;
     synth_.setSampleRate(sampleRate_);
     heldNotes_.clear();
+    mpeState_.reset();
     samplePhase_ = 0.0;
     wasRunning_ = false;
     activeSeqMidiNote_ = -1;
@@ -502,6 +503,13 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     const double samplesPerStep = (sampleRate_ * 60.0) / (std::max(20.0, bpm) * 4.0);
 
     juce::MidiBuffer generatedMidi;
+    for (const auto metadata : midiMessages) {
+        const auto m = metadata.getMessage();
+        if (m.isNoteOn() || m.isNoteOff()) {
+            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 0.5);
+            break;
+        }
+    }
 
     if (running && !wasRunning_) {
         samplePhase_ = 0.0;
@@ -545,8 +553,8 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                     st = steps_[static_cast<size_t>(std::clamp(stepIdx, 0, kMaxSteps - 1))];
                 }
 
-                if (!heldNotes_.empty()) {
-                    // Live MIDI from DAW track has priority over internal sequencer
+                if (!heldNotes_.empty() || externalMidiHoldSamples_ > 0) {
+                    // Live MIDI from DAW track / ABL3 has priority over internal sequencer
                 } else if (st.gate) {
                     const int tr = realtimeTranspose_.load();
                     const int midiNote = std::clamp(root + st.octave * 12 + st.note + tr, 0, 127);
@@ -581,7 +589,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                     gateActive_.store(false, std::memory_order_relaxed);
                     accentActive_.store(false, std::memory_order_relaxed);
                 }
-            } else if (heldNotes_.empty() && seqNoteGateOpen_ && !prevStepSlide_ && posInStep >= gateRatio) {
+            } else if (heldNotes_.empty() && externalMidiHoldSamples_ <= 0 && seqNoteGateOpen_ && !prevStepSlide_ && posInStep >= gateRatio) {
                 if (activeSeqMidiNote_ >= 0) {
                     synth_.noteOff(activeSeqMidiNote_);
                     generatedMidi.addEvent(juce::MidiMessage::noteOff(1, activeSeqMidiNote_), i);
@@ -593,6 +601,7 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                 accentActive_.store(false, std::memory_order_relaxed);
             }
 
+            if (externalMidiHoldSamples_ > 0) --externalMidiHoldSamples_;
             samplePhase_ += 1.0;
             if (samplePhase_ >= totalLoopSamples) samplePhase_ -= totalLoopSamples;
         }
@@ -609,37 +618,56 @@ void TD3MOAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         }
 
         const auto msg = metadata.getMessage();
+        const int ch = msg.getChannel();
         if (msg.isNoteOn()) {
-            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 2.0);
+            if (seqNoteGateOpen_ && activeSeqMidiNote_ >= 0) {
+                generatedMidi.addEvent(juce::MidiMessage::noteOff(1, activeSeqMidiNote_), currentSample);
+                seqNoteGateOpen_ = false;
+                activeSeqMidiNote_ = -1;
+            }
+            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 0.35);
             const int trLive = (pTranspose_ != nullptr) ? static_cast<int>(pTranspose_->load()) : 0;
             const int note = std::clamp(msg.getNoteNumber() + trLive, 12, 115);
             const float vel = msg.getFloatVelocity();
             const bool slide = !heldNotes_.empty();
-            heldNotes_.erase(std::remove(heldNotes_.begin(), heldNotes_.end(), note), heldNotes_.end());
-            heldNotes_.push_back(note);
+            heldNotes_.erase(std::remove_if(heldNotes_.begin(), heldNotes_.end(),
+                [ch, note](const HeldNote& h) { return h.channel == ch && h.note == note; }), heldNotes_.end());
+            heldNotes_.push_back({ ch, note });
+            mpeState_.onNoteOn(ch, note);
+            synth_.setMPEValues(mpeState_.pitchSemis, mpeState_.pressure, mpeState_.slideCC74);
             synth_.noteOn(std::clamp(note + realtimeTranspose_.load(), 12, 115), vel, slide);
             gateActive_.store(true, std::memory_order_relaxed);
             accentActive_.store(vel >= 0.78f, std::memory_order_relaxed);
         } else if (msg.isNoteOff()) {
-            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 2.0);
+            externalMidiHoldSamples_ = static_cast<int>(sampleRate_ * 0.35);
             const int trLive = (pTranspose_ != nullptr) ? static_cast<int>(pTranspose_->load()) : 0;
             const int note = std::clamp(msg.getNoteNumber() + trLive, 12, 115);
-            heldNotes_.erase(std::remove(heldNotes_.begin(), heldNotes_.end(), note), heldNotes_.end());
+            heldNotes_.erase(std::remove_if(heldNotes_.begin(), heldNotes_.end(),
+                [ch, note](const HeldNote& h) { return h.channel == ch && h.note == note; }), heldNotes_.end());
+            const int fbCh = heldNotes_.empty() ? -1 : heldNotes_.back().channel;
+            const int fbNote = heldNotes_.empty() ? -1 : heldNotes_.back().note;
+            mpeState_.onNoteOff(ch, note, fbCh, fbNote);
+            synth_.setMPEValues(mpeState_.pitchSemis, mpeState_.pressure, mpeState_.slideCC74);
             if (heldNotes_.empty()) {
-                synth_.noteOff(note);
+                synth_.noteOff(std::clamp(note + realtimeTranspose_.load(), 12, 115));
                 gateActive_.store(false, std::memory_order_relaxed);
                 accentActive_.store(false, std::memory_order_relaxed);
             } else {
-synth_.noteOn(std::clamp(heldNotes_.back() + realtimeTranspose_.load(), 12, 115), 0.5f, true);
-}
-} else if (msg.isAllNotesOff() || msg.isAllSoundOff()) {
-heldNotes_.clear();
-synth_.allNotesOff();
-gateActive_.store(false, std::memory_order_relaxed);
-accentActive_.store(false, std::memory_order_relaxed);
-}
-}
-while (currentSample < numSamples) {
+                synth_.noteOn(std::clamp(heldNotes_.back().note + realtimeTranspose_.load(), 12, 115), 0.5f, true);
+            }
+        } else if (msg.isAllNotesOff() || msg.isAllSoundOff()) {
+            heldNotes_.clear();
+            mpeState_.reset();
+            synth_.setMPEValues(0.0f, 0.0f, 0.0f);
+            synth_.allNotesOff();
+            gateActive_.store(false, std::memory_order_relaxed);
+            accentActive_.store(false, std::memory_order_relaxed);
+        } else {
+            mpeState_.processMessage(msg);
+            synth_.setMPEValues(mpeState_.pitchSemis, mpeState_.pressure, mpeState_.slideCC74);
+        }
+    }
+    while (currentSample < numSamples) {
 const auto [outL, outR] = synth_.processStereoSample();
 left[currentSample] = outL;
 if (right != nullptr) right[currentSample] = outR;

@@ -53,7 +53,7 @@ static const ParamDef kParamDefs[kNumDreamACiDParams] = {
 };
 
 DreamACiD_AU::DreamACiD_AU(ComponentInstance inComponentInstance)
-    : MusicDeviceBase(inComponentInstance, 0, 1), currentPreset_(0) {
+    : MusicDeviceBase(inComponentInstance, 0, 1), currentPreset_(0), activeMpeChannel_(-1), activeMpeNote_(-1), externalMidiHoldSamples_(0), mpePitchSemis_(0.0f), mpePressure_(0.0f), mpeSlideCC74_(0.0f) {
     CreateElements();
     Globals()->UseIndexedParameters(kNumDreamACiDParams);
     for (int i = 0; i < kNumDreamACiDParams; ++i) {
@@ -76,14 +76,16 @@ ComponentResult DreamACiD_AU::Initialize() {
 }
 
 void DreamACiD_AU::Cleanup() {
-    heldNotes_.clear();
-    synth_.allNotesOff();
+    heldNotes_.clear(); activeMpeChannel_ = -1; activeMpeNote_ = -1; externalMidiHoldSamples_ = 0;
+    mpePitchSemis_ = mpePressure_ = mpeSlideCC74_ = 0.0f;
+    synth_.setMPEValues(0.0f, 0.0f, 0.0f); synth_.allNotesOff();
     MusicDeviceBase::Cleanup();
 }
 
 ComponentResult DreamACiD_AU::Reset(AudioUnitScope inScope, AudioUnitElement inElement) {
-    heldNotes_.clear();
-    synth_.allNotesOff();
+    heldNotes_.clear(); activeMpeChannel_ = -1; activeMpeNote_ = -1; externalMidiHoldSamples_ = 0;
+    mpePitchSemis_ = mpePressure_ = mpeSlideCC74_ = 0.0f;
+    synth_.setMPEValues(0.0f, 0.0f, 0.0f); synth_.allNotesOff();
     return MusicDeviceBase::Reset(inScope, inElement);
 }
 
@@ -213,31 +215,76 @@ const float tr = Globals()->GetParameter(kParam_Transpose);
 synth_.setTransposeSemitones(tr);
 seq_.transpose_ = static_cast<int>(tr);
 }
-OSStatus DreamACiD_AU::HandleNoteOn(UInt8, UInt8 inNoteNumber, UInt8 inVelocity, UInt32) {
-if (inVelocity == 0) return HandleNoteOff(0, inNoteNumber, 0, 0);
-const int note = td3mo_ppc::clampi(static_cast<int>(inNoteNumber), 12, 115);
-const float vel = static_cast<float>(inVelocity) / 127.0f;
-const bool slide = !heldNotes_.empty();
-for (size_t i = 0; i < heldNotes_.size(); ++i) {
-if (heldNotes_[i] == note) { heldNotes_.erase(heldNotes_.begin() + i); break; }
+OSStatus DreamACiD_AU::HandleNoteOn(UInt8 inChannel, UInt8 inNoteNumber, UInt8 inVelocity, UInt32) {
+    if (inVelocity == 0) return HandleNoteOff(inChannel, inNoteNumber, 0, 0);
+    const int note = td3mo_ppc::clampi(static_cast<int>(inNoteNumber), 12, 115);
+    const float vel = static_cast<float>(inVelocity) / 127.0f;
+    const bool slide = !heldNotes_.empty();
+    for (size_t i = 0; i < heldNotes_.size(); ++i) {
+        if (heldNotes_[i].channel == inChannel && heldNotes_[i].note == note) { heldNotes_.erase(heldNotes_.begin() + i); break; }
+    }
+    HeldNote hn; hn.channel = inChannel; hn.note = note;
+    heldNotes_.push_back(hn);
+    activeMpeChannel_ = static_cast<int>(inChannel); activeMpeNote_ = note;
+    externalMidiHoldSamples_ = static_cast<int>(GetOutput(0)->GetStreamFormat().mSampleRate * 0.35);
+    synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+    synth_.noteOn(note, vel, slide);
+    return noErr;
 }
-heldNotes_.push_back(note);
-synth_.noteOn(note, vel, slide);
-return noErr;
-}
-OSStatus DreamACiD_AU::HandleNoteOff(UInt8, UInt8 inNoteNumber, UInt8, UInt32) {
-const int note = td3mo_ppc::clampi(static_cast<int>(inNoteNumber), 12, 115);
-for (size_t i = 0; i < heldNotes_.size(); ++i) {
-if (heldNotes_[i] == note) { heldNotes_.erase(heldNotes_.begin() + i); break; }
-}
-if (heldNotes_.empty()) synth_.noteOff(note);
-else synth_.noteOn(heldNotes_.back(), 0.5f, true);
-return noErr;
+OSStatus DreamACiD_AU::HandleNoteOff(UInt8 inChannel, UInt8 inNoteNumber, UInt8, UInt32) {
+    const int note = td3mo_ppc::clampi(static_cast<int>(inNoteNumber), 12, 115);
+    for (size_t i = 0; i < heldNotes_.size(); ++i) {
+        if (heldNotes_[i].channel == inChannel && heldNotes_[i].note == note) { heldNotes_.erase(heldNotes_.begin() + i); break; }
+    }
+    externalMidiHoldSamples_ = static_cast<int>(GetOutput(0)->GetStreamFormat().mSampleRate * 0.35);
+    if (heldNotes_.empty()) {
+        activeMpeChannel_ = -1; activeMpeNote_ = -1; mpePressure_ = 0.0f;
+        synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+        synth_.noteOff(note);
+    } else {
+        activeMpeChannel_ = static_cast<int>(heldNotes_.back().channel); activeMpeNote_ = heldNotes_.back().note;
+        synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+        synth_.noteOn(heldNotes_.back().note, 0.5f, true);
+    }
+    return noErr;
 }
 OSStatus DreamACiD_AU::HandleAllNotesOff(UInt8) {
-heldNotes_.clear();
-synth_.allNotesOff();
-return noErr;
+    heldNotes_.clear(); activeMpeChannel_ = -1; activeMpeNote_ = -1; externalMidiHoldSamples_ = 0;
+    mpePitchSemis_ = mpePressure_ = mpeSlideCC74_ = 0.0f;
+    synth_.setMPEValues(0.0f, 0.0f, 0.0f); synth_.allNotesOff();
+    return noErr;
+}
+OSStatus DreamACiD_AU::HandlePitchWheel(UInt8 inChannel, UInt8 inPitch1, UInt8 inPitch2, UInt32) {
+    const int ch = static_cast<int>(inChannel);
+    if (ch == activeMpeChannel_ || ch == 0 || activeMpeChannel_ == -1) {
+        const int raw14 = (static_cast<int>(inPitch2) << 7) | static_cast<int>(inPitch1);
+        mpePitchSemis_ = td3mo_ppc::clampf(((static_cast<float>(raw14) - 8192.0f) / 8192.0f) * 48.0f, -48.0f, 48.0f);
+        synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+    }
+    return noErr;
+}
+OSStatus DreamACiD_AU::HandleChannelPressure(UInt8 inChannel, UInt8 inValue, UInt32) {
+    const int ch = static_cast<int>(inChannel);
+    if (ch == activeMpeChannel_ || ch == 0 || activeMpeChannel_ == -1) {
+        mpePressure_ = td3mo_ppc::clampf(static_cast<float>(inValue) / 127.0f, 0.0f, 1.0f);
+        synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+    }
+    return noErr;
+}
+OSStatus DreamACiD_AU::HandlePolyPressure(UInt8, UInt8 inKey, UInt8 inValue, UInt32) {
+    if (static_cast<int>(inKey) == activeMpeNote_ || activeMpeNote_ == -1) {
+        mpePressure_ = td3mo_ppc::clampf(static_cast<float>(inValue) / 127.0f, 0.0f, 1.0f);
+        synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+    }
+    return noErr;
+}
+OSStatus DreamACiD_AU::HandleControlChange(UInt8 inChannel, UInt8 inController, UInt8 inValue, UInt32) {
+    const int ch = static_cast<int>(inChannel);
+    if (inController == 74 && (ch == activeMpeChannel_ || ch == 0 || activeMpeChannel_ == -1)) {
+        mpeSlideCC74_ = td3mo_ppc::clampf(static_cast<float>(inValue) / 127.0f, 0.0f, 1.0f);
+        synth_.setMPEValues(mpePitchSemis_, mpePressure_, mpeSlideCC74_);
+    }
+    return noErr;
 }
 OSStatus DreamACiD_AU::Render(AudioUnitRenderActionFlags&,
 const AudioTimeStamp&,
@@ -255,7 +302,7 @@ if (CallHostTransportState(&transportState, NULL, NULL, NULL, NULL, NULL) == noE
 hostPlaying = (transportState & kAudioUnitTransportStateChanged) || (transportState & 2);
 }
 for (UInt32 i = 0; i < inNumberFrames; ++i) {
-seq_.advanceSample(synth_, hostBpm, hostPlaying != 0, hostBeat);
+if (!heldNotes_.empty() || externalMidiHoldSamples_ > 0) { if (externalMidiHoldSamples_ > 0) --externalMidiHoldSamples_; } else { seq_.advanceSample(synth_, hostBpm, hostPlaying != 0, hostBeat); }
 float l = 0.0f, r = 0.0f;
 synth_.processStereoSample(l, r);
 outL[i] = l;

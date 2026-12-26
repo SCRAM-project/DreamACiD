@@ -75,6 +75,10 @@ public:
     virtual OSStatus HandleNoteOn(UInt8 inChannel, UInt8 inNoteNumber, UInt8 inVelocity, UInt32 inStartFrame);
     virtual OSStatus HandleNoteOff(UInt8 inChannel, UInt8 inNoteNumber, UInt8 inVelocity, UInt32 inStartFrame);
     virtual OSStatus HandleAllNotesOff(UInt8 inChannel);
+    virtual OSStatus HandlePitchWheel(UInt8 inChannel, UInt8 inPitch1, UInt8 inPitch2, UInt32 inStartFrame);
+    virtual OSStatus HandleChannelPressure(UInt8 inChannel, UInt8 inValue, UInt32 inStartFrame);
+    virtual OSStatus HandlePolyPressure(UInt8 inChannel, UInt8 inKey, UInt8 inValue, UInt32 inStartFrame);
+    virtual OSStatus HandleControlChange(UInt8 inChannel, UInt8 inController, UInt8 inValue, UInt32 inStartFrame);
 
     virtual OSStatus Render(AudioUnitRenderActionFlags& ioActionFlags,
                             const AudioTimeStamp& inTimeStamp,
@@ -94,7 +98,10 @@ private:
 
     td3mo_ppc::TD3MOSynth synth_;
     td3mo_ppc::SequencerEngine seq_;
-    std::vector<int> heldNotes_;
+    struct HeldNote { UInt8 channel; int note; };
+    std::vector<HeldNote> heldNotes_;
+    int activeMpeChannel_, activeMpeNote_, externalMidiHoldSamples_;
+    float mpePitchSemis_, mpePressure_, mpeSlideCC74_;
     int currentPreset_;
 };
 

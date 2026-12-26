@@ -637,6 +637,9 @@ osc2RingSmooth_.setSampleRate(sampleRate_);
 chorusMixSmooth_.setSampleRate(sampleRate_);
 delayMixSmooth_.setSampleRate(sampleRate_);
 delayFbSmooth_.setSampleRate(sampleRate_);
+mpePitchSmooth_.setSampleRate(sampleRate_);
+mpePressureSmooth_.setSampleRate(sampleRate_);
+mpeSlideSmooth_.setSampleRate(sampleRate_);
 masterVolSmooth_.setImmediate(0.7f);
 toneSmooth_.setImmediate(0.5f);
 accResBoostSmooth_.setImmediate(0.25f);
@@ -700,6 +703,7 @@ void setDrive(float v) { driveSmooth_.setTarget(clampf(v, 0.0f, 1.0f)); }
 void setTone(float v) { toneSmooth_.setTarget(clampf(v, 0.0f, 1.0f)); }
 void setMasterVolume(float v) { masterVolSmooth_.setTarget(clampf(v, 0.0f, 1.5f)); }
 void setTransposeSemitones(float st) { transposeSemitones_ = clampf(st, -24.0f, 24.0f); }
+void setMPEValues(float p, float pr, float s) { mpePitchSmooth_.setTarget(clampf(p, -48.0f, 48.0f)); mpePressureSmooth_.setTarget(clampf(pr, 0.0f, 1.0f)); mpeSlideSmooth_.setTarget(clampf(s, 0.0f, 1.0f)); }
 void setChorusMix(float v) { chorusMixSmooth_.setTarget(clampf(v, 0.0f, 1.0f)); }
 void setChorusRate(float hz) { chorus_.setRate(hz); }
 void setDelayMix(float v) { delayMixSmooth_.setTarget(clampf(v, 0.0f, 1.0f)); }
@@ -785,6 +789,7 @@ OnePoleSmoother subLevelSmooth_, filterFMSmooth_, mufflerSmooth_, toneSmooth_;
 OnePoleSmoother accentAmtSmooth_, accResBoostSmooth_, masterVolSmooth_;
 OnePoleSmoother osc2LevelSmooth_, osc2RingSmooth_;
 OnePoleSmoother chorusMixSmooth_, delayMixSmooth_, delayFbSmooth_;
+OnePoleSmoother mpePitchSmooth_, mpePressureSmooth_, mpeSlideSmooth_;
 int activeNote_;
 float transposeSemitones_;
 bool gate_;

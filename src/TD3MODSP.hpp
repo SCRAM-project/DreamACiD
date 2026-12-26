@@ -688,6 +688,9 @@ namespace td3mo {
             chorusMixSmooth_.setSampleRate(sampleRate_);
             delayMixSmooth_.setSampleRate(sampleRate_);
             delayFbSmooth_.setSampleRate(sampleRate_);
+            mpePitchSmooth_.setSampleRate(sampleRate_);
+            mpePressureSmooth_.setSampleRate(sampleRate_);
+            mpeSlideSmooth_.setSampleRate(sampleRate_);
 
             masterVolSmooth_.setImmediate(0.7f);
             toneSmooth_.setImmediate(0.5f);
@@ -766,6 +769,11 @@ namespace td3mo {
         void setTone(float v) noexcept { toneSmooth_.setTarget(std::clamp(v, 0.0f, 1.0f)); }
         void setMasterVolume(float v) noexcept { masterVolSmooth_.setTarget(std::clamp(v, 0.0f, 1.5f)); }
         void setTransposeSemitones(float st) noexcept { transposeSemitones_ = std::clamp(st, -24.0f, 24.0f); }
+        void setMPEValues(float pitchSemis, float pressure, float slideCC74) noexcept {
+            mpePitchSmooth_.setTarget(std::clamp(pitchSemis, -48.0f, 48.0f));
+            mpePressureSmooth_.setTarget(std::clamp(pressure, 0.0f, 1.0f));
+            mpeSlideSmooth_.setTarget(std::clamp(slideCC74, 0.0f, 1.0f));
+        }
 
         void setChorusMix(float v) noexcept { chorusMixSmooth_.setTarget(std::clamp(v, 0.0f, 1.0f)); }
         void setChorusRate(float hz) noexcept { chorus_.setRate(hz); }
@@ -775,10 +783,20 @@ namespace td3mo {
 
         std::pair<float, float> processStereoSample() noexcept {
             const float lfoVal = lfo_.process();
-            float mCut = 0.0f, mRes = 0.0f, mFm = 0.0f, mEnv = 0.0f;
-            float mPitch1 = std::exp2f(transposeSemitones_ / 12.0f) - 1.0f;
-            float mPitch2 = transposeSemitones_ / 12.0f;
-            float mOsc2Mix = 0.0f, mRing = 0.0f, mDrv = 0.0f, mVol = 0.0f;
+            const float mpePitch = mpePitchSmooth_.process();
+            const float mpePress = mpePressureSmooth_.process();
+            const float mpeSlide = mpeSlideSmooth_.process();
+
+            float mCut = mpePress * 0.45f;
+            float mRes = mpeSlide * 0.32f;
+            float mFm  = mpeSlide * 0.55f;
+            float mEnv = 0.0f;
+            const float totalSemis = transposeSemitones_ + mpePitch;
+            float mPitch1 = std::exp2f(totalSemis / 12.0f) - 1.0f;
+            float mPitch2 = std::exp2f(totalSemis / 12.0f) - 1.0f;
+            float mOsc2Mix = 0.0f, mRing = 0.0f;
+            float mDrv = mpePress * 0.55f;
+            float mVol = 0.0f;
 
             for (int s = 0; s < 3; ++s) {
                 const float v = lfoVal * modAmt_[s];
@@ -875,6 +893,9 @@ namespace td3mo {
         OnePoleSmoother chorusMixSmooth_;
         OnePoleSmoother delayMixSmooth_;
         OnePoleSmoother delayFbSmooth_;
+        OnePoleSmoother mpePitchSmooth_;
+        OnePoleSmoother mpePressureSmooth_;
+        OnePoleSmoother mpeSlideSmooth_;
 
         int activeNote_ = -1;
         float transposeSemitones_ = 0.0f;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(TD3MO_Synth VERSION 1.3.0)
+project(TD3MO_Synth VERSION 4.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -68,6 +68,7 @@ target_sources(TD3MO_Synth
         src/PluginEditor.cpp
         src/PluginEditor.h
         src/TD3MODSP.hpp
+        src/MPEBridge.h
 )
 
 target_include_directories(TD3MO_Synth PRIVATE src)
@@ -77,7 +78,7 @@ target_compile_definitions(TD3MO_Synth
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_USE_XSHM=0
-        JUCE_VST3_CAN_REPLACE_MIDI_CHANNELS=0
+        JUCE_VST3_CAN_REPLACE_MIDI_CHANNELS=1
 )
 
 target_link_libraries(TD3MO_Synth

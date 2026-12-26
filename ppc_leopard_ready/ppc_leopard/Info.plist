@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleExecutable</key>
+	<string>DreamACiD</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.scram.td3mo.audiounit</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>DreamACiD</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>4.1.0</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleVersion</key>
+	<string>262144</string>
+	<key>CSResourcesFileMapped</key>
+	<true/>
+	<key>AudioComponents</key>
+	<array>
+		<dict>
+			<key>description</key>
+			<string>Dream ACiD v4.1 TD-3-MO Acid &amp; DarkPsy Synthesizer (PPC)</string>
+			<key>factoryFunction</key>
+			<string>DreamACiD_AUEntry</string>
+			<key>manufacturer</key>
+			<string>Scrm</string>
+			<key>name</key>
+			<string>sCRAM: Dream ACiD v4.1</string>
+			<key>subtype</key>
+			<string>Td3m</string>
+			<key>type</key>
+			<string>aumu</string>
+			<key>version</key>
+			<integer>262144</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -465,7 +465,7 @@ skinBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff262932));
     addAndMakeVisible(skinBtn_);
     addAndMakeVisible(aboutBtn_);
 aboutBtn_.onClick = [this] {
-auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.0  //  sCRAM pROJECT"));
+auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.1  //  sCRAM pROJECT"));
 auto msg   = juce::String(juce::CharPointer_UTF8(
 "Сделано в России с любовью, sCRAM pROJECT (c) 2027\n\n"
 "(посвящается моей единственной и не повторимой женщине - Карине!)"
@@ -791,10 +791,10 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0xffff5500).withAlpha(0.45f));
     g.setFont(juce::FontOptions(23.0f, juce::Font::bold));
-    g.drawText("Dream ACiD v4.0", 23, 17, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v4.1", 23, 17, 258, 28, juce::Justification::centred);
 
     g.setColour(juce::Colour(0xfffefefe));
-    g.drawText("Dream ACiD v4.0", 22, 16, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v4.1", 22, 16, 258, 28, juce::Justification::centred);
 
     g.setColour(juce::Colour(0xffffb703));
     g.setFont(juce::FontOptions(10.2f, juce::Font::bold));
