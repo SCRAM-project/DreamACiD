@@ -1,3 +1,0 @@
-/usr/bin/cmake -E rm -f CMakeFiles/TD3MO_Synth_Standalone.dir/objects.a
-/usr/bin/x86_64-w64-mingw32-ar qc CMakeFiles/TD3MO_Synth_Standalone.dir/objects.a @CMakeFiles/TD3MO_Synth_Standalone.dir/objects1.rsp
-/usr/bin/x86_64-w64-mingw32-g++ -DUNICODE -D_UNICODE -I/home/scram/Projects/TD3MO_Synth/win_compat -include /home/scram/Projects/TD3MO_Synth/win_compat/win_mingw_compat.h -DJUCE_USE_WINDOWS_MEDIA_FORMAT=0 -O3 -DNDEBUG -mwindows -Wl,--whole-archive CMakeFiles/TD3MO_Synth_Standalone.dir/objects.a -Wl,--no-whole-archive -o "TD3MO_Synth_artefacts/Release/Standalone/Dream ACiD.exe" -Wl,--out-implib,"TD3MO_Synth_artefacts/Release/Standalone/libDream ACiD.dll.a" -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/TD3MO_Synth_Standalone.dir/linkLibs.rsp

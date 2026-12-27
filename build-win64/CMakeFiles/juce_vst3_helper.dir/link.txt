@@ -1,3 +1,0 @@
-/usr/bin/cmake -E rm -f CMakeFiles/juce_vst3_helper.dir/objects.a
-/usr/bin/x86_64-w64-mingw32-ar qc CMakeFiles/juce_vst3_helper.dir/objects.a @CMakeFiles/juce_vst3_helper.dir/objects1.rsp
-/usr/bin/x86_64-w64-mingw32-g++ -DUNICODE -D_UNICODE -I/home/scram/Projects/TD3MO_Synth/win_compat -include /home/scram/Projects/TD3MO_Synth/win_compat/win_mingw_compat.h -DJUCE_USE_WINDOWS_MEDIA_FORMAT=0 -O3 -DNDEBUG -municode -Wl,--whole-archive CMakeFiles/juce_vst3_helper.dir/objects.a -Wl,--no-whole-archive -o juce_vst3_helper.exe -Wl,--out-implib,libjuce_vst3_helper.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/juce_vst3_helper.dir/linkLibs.rsp
