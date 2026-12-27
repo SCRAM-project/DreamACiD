@@ -727,7 +727,7 @@ addAndMakeVisible(*resizerCorner_);
     };
     addAndMakeVisible(wt4ModeBtn_);
 applySkinColors();
-    startTimerHz(15);
+    startTimerHz(30);
 }
 TD3MOAudioProcessorEditor::~TD3MOAudioProcessorEditor() {
     audioProcessor.saveAutoSession();
@@ -809,15 +809,28 @@ void TD3MOAudioProcessorEditor::mouseDown(const juce::MouseEvent& e) {
     const float bx = float(e.x) / sx;
     const float by = float(e.y) / sy;
 
-    if (bx >= 16.0f && bx <= 250.0f && by >= 15.0f && by <= 67.0f) {
-        amigaFxEnabled_ = !amigaFxEnabled_;
-        repaint();
+    if (bx >= 14.0f && bx <= 290.0f && by >= 206.0f && by <= 260.0f) {
+        fxMode_ = (fxMode_ + (e.mods.isRightButtonDown() ? 5 : 1)) % 6;
+        runAmigaBlitter();
+        repaint(0, 0, int(std::ceil(305.0f * sx)), int(std::ceil(745.0f * sy)));
+    } else if (bx >= 10.0f && bx <= 295.0f && by > 260.0f && by <= 445.0f) {
+        nextArtSlide();
+        repaint(0, 0, int(std::ceil(305.0f * sx)), int(std::ceil(745.0f * sy)));
     }
 }
 
+void TD3MOAudioProcessorEditor::nextArtSlide() {
+    if (artSlides_.empty()) return;
+    artIndex_ = (artIndex_ + 1) % static_cast<int>(artSlides_.size());
+    customBgImage_ = artSlides_[static_cast<size_t>(artIndex_)];
+    artCached_ = juce::Image();
+    artSlideTicks_ = 0;
+    runAmigaBlitter();
+}
+
 void TD3MOAudioProcessorEditor::runAmigaBlitter() {
-    constexpr int w = 142;
-    constexpr int h = 360;
+    constexpr int w = 96;
+    constexpr int h = 144;
     if (!customBgImage_.isValid()) return;
 
     if (!artCached_.isValid() || artCached_.getWidth() != w || artCached_.getHeight() != h) {
@@ -831,7 +844,8 @@ void TD3MOAudioProcessorEditor::runAmigaBlitter() {
     juce::Image::BitmapData src(artCached_, juce::Image::BitmapData::readOnly);
     juce::Image::BitmapData dst(frame, juce::Image::BitmapData::writeOnly);
 
-    if (!amigaFxEnabled_) {
+    const int mode = fxMode_ % 6;
+    if (mode == 5) {
         for (int y = 0; y < h; ++y)
             std::memcpy(dst.getLinePointer(y), src.getLinePointer(y), size_t(w) * 4);
         blitterOut_ = frame;
@@ -848,84 +862,88 @@ void TD3MOAudioProcessorEditor::runAmigaBlitter() {
     auto fastSin = [](float rad) noexcept -> float {
         return sinLut[int(rad * 325.94932f) & 2047];
     };
+    auto fastCos = [&fastSin](float rad) noexcept -> float {
+        return fastSin(rad + 1.5707963f);
+    };
 
     const float ph = amigaPhase_;
-    const float invW = 1.0f / float(w);
+    const float energy = 0.55f + morphEnergy_ * 0.85f;
+    const float angle = (mode == 2) ? (ph * 0.95f) : (ph * 0.55f);
+    const float zoom = (mode == 2) ? (1.12f + 0.48f * fastSin(ph * 0.48f) * energy) : 1.0f;
+    const int fpCa = int(fastCos(angle) * zoom * 256.0f);
+    const int fpSa = int(fastSin(angle) * zoom * 256.0f);
+    const int halfW = w >> 1;
+    const int halfH = h >> 1;
+
+    int waveX[w], waveY[h];
+    for (int x = 0; x < w; ++x)
+        waveX[x] = int((fastSin(ph * 1.1f + x * 0.14f) + 0.45f * fastCos(ph * 1.6f - x * 0.22f)) * (5.5f * energy));
+    for (int y = 0; y < h; ++y)
+        waveY[y] = int((fastCos(ph * 1.3f + y * 0.10f) + 0.45f * fastSin(ph * 0.9f + y * 0.16f)) * (6.5f * energy));
 
     for (int y = 0; y < h; ++y) {
-        const float yf = float(y);
-        const float srcYf = std::clamp(yf + fastSin(yf * 0.011f + ph * 0.52f) * 14.0f
-                                          + fastSin(yf * 0.021f - ph * 0.37f) * 6.5f,
-                                       0.0f, float(h - 2));
-        const int sy0 = int(srcYf);
-        const uint32_t wy = uint32_t((srcYf - float(sy0)) * 256.0f);
-        const uint32_t iwy = 256u - wy;
-
-        const float rowShift = fastSin(yf * 0.015f + ph * 0.61f) * 12.0f
-                             + fastSin(yf * 0.029f - ph * 0.43f) * 5.5f;
-        const float horizExpand = fastSin(yf * 0.013f - ph * 0.48f) * 17.0f
-                                + fastSin(ph * 0.35f) * 9.0f;
-
-        const auto* sLine0 = reinterpret_cast<const uint32_t*>(src.getLinePointer(sy0));
-        const auto* sLine1 = reinterpret_cast<const uint32_t*>(src.getLinePointer(sy0 + 1));
+        const int wy = waveY[y];
+        const int dy = y - halfH;
+        const int twistShift = int(fastSin(ph * 1.5f + y * 0.09f) * 18.0f * energy);
+        const int twistScale = int((1.0f + 0.35f * fastCos(ph * 1.05f + y * 0.06f) * energy) * 256.0f);
         auto* dLine = reinterpret_cast<uint32_t*>(dst.getLinePointer(y));
 
         for (int x = 0; x < w; ++x) {
-            const float xf = float(x);
-            const float normX = xf * invW;
-            const float srcXf = xf + rowShift
-                              + fastSin(normX * 3.1415926f) * horizExpand
-                              + fastSin(normX * 6.2831853f + ph * 0.55f) * 7.0f;
-
-            const int shiftInt = int(std::floor(srcXf));
-            const uint32_t wx = uint32_t((srcXf - float(shiftInt)) * 256.0f);
-            const uint32_t iwx = 256u - wx;
-
-            int x0 = shiftInt;
-            if (x0 < 0) x0 = -x0; else if (x0 >= w) x0 = 2 * w - 2 - x0;
-            x0 = std::clamp(x0, 0, w - 2);
-            const int x1 = x0 + 1;
-
-            const uint32_t c00 = sLine0[x0];
-            const uint32_t c10 = sLine0[x1];
-            const uint32_t c01 = sLine1[x0];
-            const uint32_t c11 = sLine1[x1];
-
-            uint32_t r0 = (((c00 >> 16) & 0xFFu) * iwx + ((c10 >> 16) & 0xFFu) * wx) >> 8;
-            uint32_t r1 = (((c01 >> 16) & 0xFFu) * iwx + ((c11 >> 16) & 0xFFu) * wx) >> 8;
-            uint32_t r  = (r0 * iwy + r1 * wy) >> 8;
-
-            uint32_t g0 = (((c00 >> 8) & 0xFFu) * iwx + ((c10 >> 8) & 0xFFu) * wx) >> 8;
-            uint32_t g1 = (((c01 >> 8) & 0xFFu) * iwx + ((c11 >> 8) & 0xFFu) * wx) >> 8;
-            uint32_t g  = (g0 * iwy + g1 * wy) >> 8;
-
-            uint32_t b0 = ((c00 & 0xFFu) * iwx + (c10 & 0xFFu) * wx) >> 8;
-            uint32_t b1 = ((c01 & 0xFFu) * iwx + (c11 & 0xFFu) * wx) >> 8;
-            uint32_t b  = (b0 * iwy + b1 * wy) >> 8;
-
-            dLine[x] = 0xFF000000u | (r << 16) | (g << 8) | b;
+            int sx = x, sy = y;
+            if (mode == 0) {
+                sx = (x + wy + waveX[(x + y) % w]) % w;
+                sy = (y + waveX[x] + (wy >> 1)) % h;
+            } else if (mode == 1) {
+                int dx = x - halfW;
+                int adx = (dx < 0) ? -dx : dx;
+                int ady = (dy < 0) ? -dy : dy;
+                if (adx > ady) { int sw = adx; adx = ady; ady = sw; }
+                sx = (((adx * fpCa - ady * fpSa) >> 8) + halfW + wy) % w;
+                sy = (((adx * fpSa + ady * fpCa) >> 8) + halfH) % h;
+            } else if (mode == 2) {
+                const int dx = x - halfW;
+                sx = (((dx * fpCa - dy * fpSa) >> 8) + halfW + int(ph * 16.0f)) % w;
+                sy = (((dx * fpSa + dy * fpCa) >> 8) + halfH + int(ph * 12.0f)) % h;
+            } else if (mode == 3) {
+                const int dx = x - halfW;
+                sx = (((dx * twistScale) >> 8) + halfW + twistShift) % w;
+                sy = (y + (waveX[x] >> 1)) % h;
+            } else {
+                const int dx = x - halfW;
+                const int r2 = (dx * dx + ((dy * dy) >> 2)) + 16;
+                const int invR = 12288 / r2;
+                sx = (((dx * invR) >> 4) + int(ph * 26.0f)) % w;
+                sy = (((dy * invR) >> 4) + int(ph * 34.0f)) % h;
+            }
+            if (sx < 0) sx += w;
+            if (sy < 0) sy += h;
+            const auto* sLine = reinterpret_cast<const uint32_t*>(src.getLinePointer(sy));
+            dLine[x] = sLine[sx];
         }
     }
     blitterOut_ = frame;
 }
 
 void TD3MOAudioProcessorEditor::reloadCustomBackground() {
-    auto cfgDir = juce::File::getSpecialLocation(juce::File::userHomeDirectory)
-                      .getChildFile(".config/TD3MO_Synth");
-    for (const auto* name : { "background.png", "background.jpg", "background.jpeg", "background.webp" }) {
-        auto f = cfgDir.getChildFile(name);
-        if (f.existsAsFile()) {
-            auto loaded = juce::ImageFileFormat::loadFrom(f);
-            if (loaded.isValid()) {
-                customBgImage_ = loaded;
-                artCached_ = juce::Image();
-                runAmigaBlitter();
-                return;
-            }
+    artSlides_.clear();
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i) {
+        int dataSize = 0;
+        if (const char* ptr = BinaryData::getNamedResource(BinaryData::namedResourceList[i], dataSize)) {
+            auto img = juce::ImageFileFormat::loadFrom(ptr, static_cast<size_t>(dataSize));
+            if (img.isValid()) artSlides_.push_back(img);
         }
     }
-    if (BinaryData::LSD_jpgSize > 0) {
-        customBgImage_ = juce::ImageFileFormat::loadFrom(BinaryData::LSD_jpg, BinaryData::LSD_jpgSize);
+    auto cfgDir = juce::File::getSpecialLocation(juce::File::userHomeDirectory)
+                      .getChildFile(".config/TD3MO_Synth");
+    if (cfgDir.isDirectory()) {
+        for (const auto& f : cfgDir.findChildFiles(juce::File::findFiles, false, "*.jpg;*.jpeg;*.png;*.gif")) {
+            auto img = juce::ImageFileFormat::loadFrom(f);
+            if (img.isValid()) artSlides_.push_back(img);
+        }
+    }
+    if (!artSlides_.empty()) {
+        artIndex_ = 0;
+        customBgImage_ = artSlides_[0];
     }
     artCached_ = juce::Image();
     runAmigaBlitter();
@@ -1069,7 +1087,7 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
         g.saveState();
         juce::Path clipPath; clipPath.addRoundedRectangle(artArea.reduced(1.0f), th.isAmigaBevel ? 1.0f : 5.0f);
         g.reduceClipRegion(clipPath);
-        g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
+        g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
         g.drawImage(blitterOut_, artArea.reduced(1.0f), juce::RectanglePlacement::stretchToFit);
         g.restoreState();
     }
@@ -1107,12 +1125,20 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
     g.drawText("Dream ACiD v5.0", 23, 209, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(0xfffefefe));
     g.drawText("Dream ACiD v5.0", 22, 208, 258, 28, juce::Justification::centred);
+    static const char* kFxNames[6] = { "PLASMA", "KALEIDO", "ROTOZOOM", "TWISTER", "TUNNEL", "STATIC" };
     g.setColour(juce::Colour(th.scopeTrace));
-    g.setFont(juce::FontOptions(10.2f, juce::Font::bold));
-    g.drawText("for True sPACE tRAVELERS", 18, 231, 269, 14, juce::Justification::centred);
-    g.setColour(juce::Colour(0xffd0d5dd));
-    g.setFont(juce::FontOptions(9.8f, juce::Font::bold));
-    g.drawText("by sCRAM pROJECT (c) 2027", 18, 243, 269, 14, juce::Justification::centred);
+    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+g.drawText("for True sPACE tRAVELERS", 20, 231, 195, 14, juce::Justification::centredLeft);
+g.setColour(juce::Colour(0xffd0d5dd));
+g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+g.drawText("by sCRAM pROJECT (c) 2027", 20, 243, 195, 14, juce::Justification::centredLeft);
+g.setColour(juce::Colour(0xff14161e));
+g.fillRoundedRectangle(216.0f, 233.0f, 68.0f, 22.0f, 4.0f);
+g.setColour(juce::Colour(0xfffcee09));
+g.setFont(juce::FontOptions(8.2f, juce::Font::bold));
+juce::String fxTag = juce::String(kFxNames[fxMode_ % 6]);
+if (artSlides_.size() > 1) fxTag += " " + juce::String(artIndex_ + 1) + "/" + juce::String(int(artSlides_.size()));
+g.drawText(fxTag, 217, 234, 66, 20, juce::Justification::centred);
     const float ledX = 262.0f, ledY = 215.0f;
     g.setColour(juce::Colour(0xff999ba3));
     g.setFont(juce::FontOptions(8.5f, juce::Font::bold));
@@ -1470,8 +1496,11 @@ const float target = gateActive ? (accentActive ? 1.0f : 0.45f) : 0.0f;
 ledBrightness_ += (target - ledBrightness_) * 0.35f;
 const float rawLfo = audioProcessor.getLfoOutput();
 lfoLedBrightness_ = std::clamp((rawLfo + 1.0f) * 0.5f, 0.0f, 1.0f);
-if (amigaFxEnabled_) {
-amigaPhase_ += 0.052f;
+if (artSlides_.size() > 1 && ++artSlideTicks_ >= 360) {
+nextArtSlide();
+}
+if ((fxMode_ % 6) != 5) {
+amigaPhase_ += 0.085f;
 if (amigaPhase_ > 6283.185f) amigaPhase_ -= 6283.185f;
 const float targetEnergy = std::clamp(ledBrightness_ * 1.45f + std::abs(rawLfo) * 0.75f, 0.0f, 2.2f);
 const float coeff = (targetEnergy > morphEnergy_) ? 0.45f : 0.12f;

@@ -33,7 +33,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(clap-juce-extensions)
 
-juce_add_binary_data(TD3MO_Assets SOURCES assets/LSD.jpg)
+juce_add_binary_data(TD3MO_Assets SOURCES
+    assets/14.jpg
+    assets/IMG_20130106_152525.jpg
+    assets/LSD.jpg
+    assets/Marusha.jpg
+    assets/PHOTO_20141201_170206.jpg
+    assets/purple-lemonade-auto-2fast4budz-feminizowane.jpg
+)
 
 if(CMAKE_CROSSCOMPILING)
     set(DO_COPY_PLUGIN FALSE)

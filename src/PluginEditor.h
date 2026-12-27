@@ -83,13 +83,17 @@ private:
     TD3MOLookAndFeel lookAndFeel_;
     juce::ComponentBoundsConstrainer constrainer_;
     std::unique_ptr<juce::ResizableCornerComponent> resizerCorner_;
+    std::vector<juce::Image> artSlides_;
+    int artIndex_ = 0;
+    int artSlideTicks_ = 0;
+    int fxMode_ = 0;
     juce::Image customBgImage_;
     juce::Image artCached_;
     juce::Image blitterOut_;
+    void nextArtSlide();
     void runAmigaBlitter();
     float amigaPhase_ = 0.0f;
     float morphEnergy_ = 0.0f;
-    bool amigaFxEnabled_ = true;
     bool busyPainting_ = false;
 
     struct KnobControl {
