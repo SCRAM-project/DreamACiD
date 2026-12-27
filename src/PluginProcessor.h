@@ -183,6 +183,50 @@ private:
     std::atomic<float>* pOsc2Semi_    = nullptr;
     std::atomic<float>* pOsc2Fine_    = nullptr;
     std::atomic<float>* pOsc2Ring_    = nullptr;
+    std::atomic<float>* pOsc3Level_   = nullptr;
+    std::atomic<float>* pOsc3Morph_   = nullptr;
+    std::atomic<float>* pOsc3Semi_    = nullptr;
+    std::atomic<float>* pOsc3Fine_    = nullptr;
+    std::atomic<float>* pOsc4Level_   = nullptr;
+    std::atomic<float>* pOsc4Morph_   = nullptr;
+    std::atomic<float>* pOsc4Semi_    = nullptr;
+    std::atomic<float>* pOsc4Fine_    = nullptr;
+    juce::String loadedWt4Name_ = "Internal AcidMorph (4F)";
+    juce::String wt4FilePath_;
+public:
+    std::atomic<bool> stateNeedsUiSync_{ false };
+    juce::uint32 lastStateRestoreMs_ = 0;
+private:
+    juce::String loadedWtName_ = "Internal AcidMorph (4F)";
+    juce::String wt3FilePath_;
+public:
+    void saveAutoSession();
+    void loadAutoSession();
+    bool loadOsc3WavetableFile(const juce::File& file, bool autoSave = true) {
+        if (synth_.loadOsc3Wavetable(file.getFullPathName().toStdString())) {
+            wt3FilePath_ = file.getFullPathName();
+            loadedWtName_ = file.getFileNameWithoutExtension() + " [" + juce::String(synth_.getOsc3NumFrames()) + "F]";
+            if (autoSave) saveAutoSession();
+            return true;
+        }
+        return false;
+    }
+    juce::String getLoadedWtName() const { return loadedWtName_; }
+    float getOsc3MorphPos() const noexcept { return synth_.getOsc3MorphPos(); }
+    void getOsc3FramePreview(float mPos, float* dst, int n) const noexcept { synth_.getOsc3FramePreview(mPos, dst, n); }
+    bool loadOsc4WavetableFile(const juce::File& file, bool autoSave = true) {
+        if (synth_.loadOsc4Wavetable(file.getFullPathName().toStdString())) {
+            wt4FilePath_ = file.getFullPathName();
+            loadedWt4Name_ = file.getFileNameWithoutExtension() + " [" + juce::String(synth_.getOsc4NumFrames()) + "F]";
+            if (autoSave) saveAutoSession();
+            return true;
+        }
+        return false;
+    }
+    juce::String getLoadedWt4Name() const { return loadedWt4Name_; }
+    float getOsc4MorphPos() const noexcept { return synth_.getOsc4MorphPos(); }
+    void getOsc4FramePreview(float mPos, float* dst, int n) const noexcept { synth_.getOsc4FramePreview(mPos, dst, n); }
+private:
     std::atomic<float>* pLfoWave_     = nullptr;
     std::atomic<float>* pLfoRate_     = nullptr;
     std::atomic<float>* pLfoSync_     = nullptr;

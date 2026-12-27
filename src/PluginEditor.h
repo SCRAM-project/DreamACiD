@@ -118,6 +118,17 @@ private:
     juce::ComboBox osc2WaveBox_;
     juce::Label osc2WaveLabel_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> osc2WaveAttachment_;
+    juce::TextButton loadWtBtn_{"LOAD .WAV"};
+    juce::TextButton wtModeBtn_{"3D"};
+    bool wtView3D_ = true;
+    juce::TextButton loadWt4Btn_{"LOAD .WAV"};
+    juce::Label wt4FileLabel_;
+    std::unique_ptr<juce::FileChooser> wt4FileChooser_;
+    juce::TextButton wt4ModeBtn_{"3D"};
+    bool wt4View3D_ = true;
+    void drawWavetableScope(juce::Graphics& g, juce::Rectangle<float> area, int oscIndex);
+    juce::Label wtFileLabel_;
+    std::unique_ptr<juce::FileChooser> wtFileChooser_;
 
     // LFO & 3-Slot Mod Matrix Controls
     juce::ComboBox lfoWaveBox_;

@@ -31,6 +31,14 @@ apvts(*this, nullptr, "PARAMETERS", createParameterLayout()) {
     pOsc2Semi_    = apvts.getRawParameterValue("osc2Semi");
     pOsc2Fine_    = apvts.getRawParameterValue("osc2Fine");
     pOsc2Ring_    = apvts.getRawParameterValue("osc2Ring");
+    pOsc3Level_   = apvts.getRawParameterValue("osc3Level");
+    pOsc3Morph_   = apvts.getRawParameterValue("osc3Morph");
+    pOsc3Semi_    = apvts.getRawParameterValue("osc3Semi");
+    pOsc3Fine_    = apvts.getRawParameterValue("osc3Fine");
+    pOsc4Level_   = apvts.getRawParameterValue("osc4Level");
+    pOsc4Morph_   = apvts.getRawParameterValue("osc4Morph");
+    pOsc4Semi_    = apvts.getRawParameterValue("osc4Semi");
+    pOsc4Fine_    = apvts.getRawParameterValue("osc4Fine");
 
     pLfoWave_     = apvts.getRawParameterValue("lfoWave");
     pLfoRate_     = apvts.getRawParameterValue("lfoRate");
@@ -55,6 +63,7 @@ apvts(*this, nullptr, "PARAMETERS", createParameterLayout()) {
     initFactoryPresets();
     scanUserPresets();
     initDefaultSequence();
+    loadAutoSession();
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout TD3MOAudioProcessor::createParameterLayout() {
@@ -108,6 +117,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout TD3MOAudioProcessor::createP
         juce::ParameterID{"osc2Fine", 1}, "Osc 2 Fine", -50.0f, 50.0f, 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"osc2Ring", 1}, "Osc 2 Ring", 0.0f, 1.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc3Level", 1}, "Osc 3 WT Mix", 0.0f, 1.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc3Morph", 1}, "Osc 3 WT Pos", 0.0f, 1.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc3Semi", 1}, "Osc 3 Semi", -24.0f, 24.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc3Fine", 1}, "Osc 3 Fine", -50.0f, 50.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc4Level", 1}, "Osc 4 WT Mix", 0.0f, 1.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc4Morph", 1}, "Osc 4 WT Pos", 0.0f, 1.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc4Semi", 1}, "Osc 4 Semi", -24.0f, 24.0f, 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"osc4Fine", 1}, "Osc 4 Fine", -50.0f, 50.0f, 0.0f));
 
     params.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{"lfoWave", 1}, "LFO Wave",
@@ -122,7 +147,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TD3MOAudioProcessor::createP
         juce::ParameterID{"lfoRetrig", 1}, "LFO Retrig", juce::StringArray{"Off", "On"}, 0));
 
     const juce::StringArray modDests{"OFF", "CUTOFF", "RESONANCE", "FILTER FM", "ENV MOD",
-        "OSC1 PITCH", "OSC2 PITCH", "OSC2 MIX", "RING 2->1", "OVERDRIVE", "VOLUME"};
+        "OSC1 PITCH", "OSC2 PITCH", "OSC2 MIX", "RING 2->1", "OVERDRIVE", "VOLUME", "WT A POS", "WT A PITCH", "WT A MIX", "WT B POS", "WT B PITCH", "WT B MIX"};
         for (int i = 1; i <= 3; ++i) {
             params.push_back(std::make_unique<juce::AudioParameterChoice>(
                 juce::ParameterID{"modDest" + juce::String(i), 1}, "Mod Dest " + juce::String(i), modDests, 0));
@@ -169,7 +194,13 @@ void TD3MOAudioProcessor::initFactoryPresets() {
         { "09: DarkPsy FM Meat",      0, 88.0f, 0.40f, 0, 0.26f, 0.92f, 0.85f, 210.0f, 85.0f,  0.98f, 0.86f, 0.30f, 0.52f, 0.68f, 0.68f },
         { "10: Forest Acid Squelch",  1, 95.0f, 0.30f, 0, 0.31f, 0.96f, 0.88f, 340.0f, 110.0f, 0.95f, 0.72f, 0.22f, 0.34f, 0.56f, 0.70f },
         { "11: Rolling PsyBass 148",  0, 25.0f, 0.00f, 0, 0.19f, 0.42f, 0.76f, 135.0f, 95.0f,  0.85f, 0.04f, 0.20f, 0.28f, 0.45f, 0.82f, 3, 0.88f, -12.0f, 0.0f, 0.00f },
-        { "12: DarkPsy Dual Ring",    0, 85.0f, 0.20f, 0, 0.28f, 0.90f, 0.84f, 220.0f, 90.0f,  0.96f, 0.65f, 0.25f, 0.48f, 0.66f, 0.70f, 1, 0.55f,   7.0f, 14.0f, 0.62f }
+        { "12: DarkPsy Dual Ring",    0, 85.0f, 0.20f, 0, 0.28f, 0.90f, 0.84f, 220.0f, 90.0f,  0.96f, 0.65f, 0.25f, 0.48f, 0.66f, 0.70f, 1, 0.55f,   7.0f, 14.0f, 0.62f },
+        { "13: Serum Acid Formant",   0, 72.0f, 0.25f, 0, 0.34f, 0.86f, 0.78f, 260.0f, 95.0f,  0.90f, 0.15f, 0.15f, 0.32f, 0.62f, 0.72f, 3, 0.00f, -12.0f, 0.0f, 0.00f },
+        { "14: Dual WT Cyber Lead",   0, 65.0f, 0.00f, 0, 0.46f, 0.82f, 0.80f, 310.0f, 110.0f, 0.88f, 0.10f, 0.05f, 0.40f, 0.70f, 0.70f, 0, 0.35f,   7.0f, 8.0f, 0.00f },
+        { "15: Neuro Reese Morph",    0, 80.0f, 0.55f, 1, 0.25f, 0.58f, 0.52f, 290.0f, 130.0f, 0.75f, 0.08f, 0.25f, 0.45f, 0.48f, 0.76f, 0, 0.60f,   0.0f, 18.0f, 0.00f },
+        { "16: Crystal FM Bell 303",  1, 55.0f, 0.30f, 0, 0.48f, 0.76f, 0.72f, 380.0f, 120.0f, 0.85f, 0.20f, 0.00f, 0.22f, 0.74f, 0.70f, 3, 0.40f,  12.0f, 5.0f, 0.00f },
+        { "17: Psytrance Squelch WT", 0, 90.0f, 0.20f, 0, 0.30f, 0.94f, 0.86f, 240.0f, 90.0f,  0.96f, 0.55f, 0.20f, 0.42f, 0.64f, 0.70f, 1, 0.45f, -12.0f, 0.0f, 0.35f },
+        { "18: Hyperion Dual Morph",  1, 78.0f, 0.40f, 0, 0.38f, 0.84f, 0.78f, 340.0f, 105.0f, 0.92f, 0.24f, 0.12f, 0.36f, 0.66f, 0.70f, 2, 0.50f,  12.0f, -9.0f, 0.25f }
     };
 }
 
@@ -283,7 +314,68 @@ void TD3MOAudioProcessor::loadFactoryPreset(int index) {
     setParam("osc2Level", p.osc2Level);
     setParam("osc2Semi",  p.osc2Semi);
     setParam("osc2Fine",  p.osc2Fine);
-    setParam("osc2Ring",  p.osc2Ring);
+        setParam("osc2Ring",  p.osc2Ring);
+
+    // Сброс WT по умолчанию для классических пресетов 1..12
+    setParam("osc3Level", 0.0f); setParam("osc3Morph", 0.0f); setParam("osc3Semi", 0.0f); setParam("osc3Fine", 0.0f);
+    setParam("osc4Level", 0.0f); setParam("osc4Morph", 0.0f); setParam("osc4Semi", 0.0f); setParam("osc4Fine", 0.0f);
+
+    auto tryLoadWt = [this](int oscNum, const juce::String& fileName) {
+        juce::File candidates[] = {
+            juce::File("/home/scram/Projects/TD3MO_Synth/Wavetables_v5").getChildFile(fileName),
+            juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory().getChildFile("Wavetables_v5").getChildFile(fileName),
+            juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Wavetables_v5").getChildFile(fileName)
+        };
+        for (const auto& f : candidates) {
+            if (f.existsAsFile()) {
+                if (oscNum == 3) loadOsc3WavetableFile(f);
+                else loadOsc4WavetableFile(f);
+                return;
+            }
+        }
+    };
+
+    if (index == 12) { // 13: Serum Acid Formant
+        tryLoadWt(3, "01_Acid_Formant_64F.wav");
+        setParam("osc3Level", 0.78f); setParam("osc3Morph", 0.25f); setParam("osc3Semi", 0.0f);
+        setParam("modDest1", 11.0f); setParam("modAmt1", 0.55f); // LFO -> WT A POS
+    } else if (index == 13) { // 14: Dual WT Cyber Lead
+        tryLoadWt(3, "04_Psy_Squelch_64F.wav");
+        tryLoadWt(4, "01_Acid_Formant_64F.wav");
+        setParam("osc3Level", 0.68f); setParam("osc3Morph", 0.30f); setParam("osc3Semi", 0.0f); setParam("osc3Fine", -7.0f);
+        setParam("osc4Level", 0.62f); setParam("osc4Morph", 0.65f); setParam("osc4Semi", 12.0f); setParam("osc4Fine", 7.0f);
+        setParam("modDest1", 11.0f); setParam("modAmt1", 0.45f);
+        setParam("modDest2", 14.0f); setParam("modAmt2", -0.45f);
+    } else if (index == 14) { // 15: Neuro Reese Morph
+        tryLoadWt(3, "03_Reese_Bass_64F.wav");
+        tryLoadWt(4, "03_Reese_Bass_64F.wav");
+        setParam("osc3Level", 0.85f); setParam("osc3Morph", 0.20f); setParam("osc3Semi", -12.0f); setParam("osc3Fine", -14.0f);
+        setParam("osc4Level", 0.75f); setParam("osc4Morph", 0.55f); setParam("osc4Semi", 0.0f); setParam("osc4Fine", 14.0f);
+        setParam("modDest1", 11.0f); setParam("modAmt1", 0.60f);
+        setParam("modDest2", 14.0f); setParam("modAmt2", 0.40f);
+    } else if (index == 15) { // 16: Crystal FM Bell 303
+        tryLoadWt(3, "02_FM_Bell_64F.wav");
+        tryLoadWt(4, "01_Acid_Formant_64F.wav");
+        setParam("osc3Level", 0.72f); setParam("osc3Morph", 0.35f); setParam("osc3Semi", 12.0f);
+        setParam("osc4Level", 0.45f); setParam("osc4Morph", 0.15f); setParam("osc4Semi", 19.0f);
+        setParam("modDest1", 11.0f); setParam("modAmt1", 0.50f);
+    } else if (index == 16) { // 17: Psytrance Squelch WT
+        tryLoadWt(3, "04_Psy_Squelch_64F.wav");
+        tryLoadWt(4, "02_FM_Bell_64F.wav");
+        setParam("osc3Level", 0.82f); setParam("osc3Morph", 0.40f); setParam("osc3Semi", 0.0f);
+        setParam("osc4Level", 0.52f); setParam("osc4Morph", 0.25f); setParam("osc4Semi", -12.0f);
+        setParam("modDest1", 11.0f); setParam("modAmt1", 0.70f);
+        setParam("modDest2", 1.0f);  setParam("modAmt2", 0.35f);
+    } else if (index == 17) { // 18: Hyperion Dual Morph
+        tryLoadWt(3, "01_Acid_Formant_64F.wav");
+        tryLoadWt(4, "03_Reese_Bass_64F.wav");
+        setParam("osc3Level", 0.74f); setParam("osc3Morph", 0.50f); setParam("osc3Semi", 0.0f); setParam("osc3Fine", 9.0f);
+        setParam("osc4Level", 0.70f); setParam("osc4Morph", 0.50f); setParam("osc4Semi", 12.0f); setParam("osc4Fine", -9.0f);
+        setParam("modDest1", 11.0f); setParam("modAmt1", 0.65f);
+        setParam("modDest2", 14.0f); setParam("modAmt2", -0.65f);
+    }
+    stateNeedsUiSync_.store(true, std::memory_order_release);
+
 }
 
 juce::StringArray TD3MOAudioProcessor::getPresetNames() const {
@@ -296,7 +388,12 @@ juce::StringArray TD3MOAudioProcessor::getPresetNames() const {
 int TD3MOAudioProcessor::getNumPrograms() {
     return static_cast<int>(presets_.size()) + userPresetFiles_.size();
 }
-void TD3MOAudioProcessor::setCurrentProgram(int index) { loadFactoryPreset(index); }
+void TD3MOAudioProcessor::setCurrentProgram(int index) {
+    // Bitwig вызывает setCurrentProgram(0) сразу после setStateInformation при рестарте движка
+    if (index == 0 && (juce::Time::getMillisecondCounter() - lastStateRestoreMs_) < 2500)
+        return;
+    loadFactoryPreset(index);
+}
 const juce::String TD3MOAudioProcessor::getProgramName(int index) {
     auto names = getPresetNames();
     return (index >= 0 && index < names.size()) ? names[index] : juce::String{};
@@ -308,15 +405,21 @@ SequencerStep TD3MOAudioProcessor::getStep(int idx) const {
 }
 
 void TD3MOAudioProcessor::setStep(int idx, const SequencerStep& s) {
-    const juce::SpinLock::ScopedLockType sl(seqLock_);
-    steps_[static_cast<size_t>(std::clamp(idx, 0, kMaxSteps - 1))] = s;
+    {
+        const juce::SpinLock::ScopedLockType sl(seqLock_);
+        steps_[static_cast<size_t>(std::clamp(idx, 0, kMaxSteps - 1))] = s;
+    }
+
 }
 
 void TD3MOAudioProcessor::duplicateFirst16ToAll() {
-    const juce::SpinLock::ScopedLockType sl(seqLock_);
-    for (int i = 16; i < kMaxSteps; ++i) {
-        steps_[i] = steps_[i % 16];
+    {
+        const juce::SpinLock::ScopedLockType sl(seqLock_);
+        for (int i = 16; i < kMaxSteps; ++i) {
+            steps_[i] = steps_[i % 16];
+        }
     }
+
 }
 
 void TD3MOAudioProcessor::mutateSequence(float ratio) {
@@ -354,6 +457,7 @@ void TD3MOAudioProcessor::mutateSequence(float ratio) {
             else st.slide = !st.slide;
         }
     }
+
 }
 void TD3MOAudioProcessor::randomizeSequence() {
     const juce::SpinLock::ScopedLockType sl(seqLock_);
@@ -375,6 +479,7 @@ void TD3MOAudioProcessor::randomizeSequence() {
         steps_[i].accent = steps_[i].gate && (rng.nextFloat() < 0.36f);
         steps_[i].slide = steps_[i].gate && (rng.nextFloat() < 0.32f);
     }
+
 }
 
 void TD3MOAudioProcessor::randomizeAll() {
@@ -404,10 +509,13 @@ void TD3MOAudioProcessor::randomizeAll() {
 }
 
 void TD3MOAudioProcessor::clearSequence() {
-    const juce::SpinLock::ScopedLockType sl(seqLock_);
-    for (int i = 0; i < kMaxSteps; ++i) {
-        steps_[i] = { 0, 0, false, false, false };
+    {
+        const juce::SpinLock::ScopedLockType sl(seqLock_);
+        for (int i = 0; i < kMaxSteps; ++i) {
+            steps_[i] = { 0, 0, false, false, false };
+        }
     }
+
 }
 
 void TD3MOAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/) {
@@ -465,6 +573,14 @@ void TD3MOAudioProcessor::updateSynthParameters() {
     synth_.setOsc2Semitones(pOsc2Semi_->load());
     synth_.setOsc2FineCents(pOsc2Fine_->load());
     synth_.setOsc2Ring(pOsc2Ring_->load());
+    synth_.setOsc3Level(pOsc3Level_->load());
+    synth_.setOsc3MorphPos(pOsc3Morph_->load());
+    synth_.setOsc3Semitones(pOsc3Semi_->load());
+    synth_.setOsc3FineCents(pOsc3Fine_->load());
+    synth_.setOsc4Level(pOsc4Level_->load());
+    synth_.setOsc4MorphPos(pOsc4Morph_->load());
+    synth_.setOsc4Semitones(pOsc4Semi_->load());
+    synth_.setOsc4FineCents(pOsc4Fine_->load());
     synth_.setLfoWaveform(static_cast<int>(pLfoWave_->load()));
     synth_.setLfoRateHz(pLfoRate_->load());
     synth_.setLfoSyncIndex(static_cast<int>(pLfoSync_->load()));
@@ -704,6 +820,27 @@ midiMessages.addEvents(generatedMidi, 0, numSamples, 0);
 juce::AudioProcessorEditor* TD3MOAudioProcessor::createEditor() {
 return new TD3MOAudioProcessorEditor(*this);
 }
+void TD3MOAudioProcessor::saveAutoSession() {
+    auto dir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                   .getChildFile("DreamACiD");
+    dir.createDirectory();
+    juce::MemoryBlock mb;
+    getStateInformation(mb);
+    dir.getChildFile("autosave_v5.bin").replaceWithData(mb.getData(), mb.getSize());
+}
+
+void TD3MOAudioProcessor::loadAutoSession() {
+    auto file = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                    .getChildFile("DreamACiD")
+                    .getChildFile("autosave_v5.bin");
+    if (file.existsAsFile()) {
+        juce::MemoryBlock mb;
+        if (file.loadFileAsData(mb) && mb.getSize() > 0) {
+            setStateInformation(mb.getData(), static_cast<int>(mb.getSize()));
+        }
+    }
+}
+
 void TD3MOAudioProcessor::getStateInformation(juce::MemoryBlock& destData) {
     auto state = apvts.copyState();
     state.setProperty("patternLength", patternLength_.load(), nullptr);
@@ -713,19 +850,23 @@ void TD3MOAudioProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setProperty("rootNote", rootNote_.load(), nullptr);
     state.setProperty("gateLength", gateLength_.load(), nullptr);
 
-    juce::String seqStr;
+    std::array<SequencerStep, kMaxSteps> localSteps;
     {
         const juce::SpinLock::ScopedLockType sl(seqLock_);
-        for (int i = 0; i < kMaxSteps; ++i) {
-            seqStr += juce::String(steps_[i].note) + ","
-                    + juce::String(steps_[i].octave) + ","
-                    + (steps_[i].gate ? "1" : "0") + ","
-                    + (steps_[i].accent ? "1" : "0") + ","
-                    + (steps_[i].slide ? "1" : "0") + ";";
-        }
+        localSteps = steps_;
+    }
+    juce::String seqStr;
+    for (int i = 0; i < kMaxSteps; ++i) {
+        seqStr += juce::String(localSteps[i].note) + ","
+                + juce::String(localSteps[i].octave) + ","
+                + (localSteps[i].gate ? "1" : "0") + ","
+                + (localSteps[i].accent ? "1" : "0") + ","
+                + (localSteps[i].slide ? "1" : "0") + ";";
     }
     state.setProperty("seqData", seqStr, nullptr);
         state.setProperty("presetIdx", currentPresetIndex_, nullptr);
+    state.setProperty("wt3Path", wt3FilePath_, nullptr);
+    state.setProperty("wt4Path", wt4FilePath_, nullptr);
 
     auto xml = state.createXml();
     copyXmlToBinary(*xml, destData);
@@ -736,31 +877,52 @@ void TD3MOAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
     if (xmlState != nullptr && xmlState->hasTagName(apvts.state.getType())) {
         auto tree = juce::ValueTree::fromXml(*xmlState);
         apvts.replaceState(tree);
+        const auto& st = apvts.state;
 
-        patternLength_.store(std::clamp(int(tree.getProperty("patternLength", 16)), 1, kMaxSteps));
-        hostSync_.store(bool(tree.getProperty("hostSync", true)));
-        midiOutEnabled_.store(bool(tree.getProperty("midiOutEnabled", true)));
-        internalBpm_.store(float(tree.getProperty("internalBpm", 135.0f)));
-        rootNote_.store(int(tree.getProperty("rootNote", 36)));
-        gateLength_.store(float(tree.getProperty("gateLength", 0.55f)));
+        patternLength_.store(std::clamp(int(st.getProperty("patternLength", 16)), 1, kMaxSteps));
+        hostSync_.store(bool(st.getProperty("hostSync", true)));
+        midiOutEnabled_.store(bool(st.getProperty("midiOutEnabled", true)));
+        internalBpm_.store(float(st.getProperty("internalBpm", 135.0f)));
+        rootNote_.store(int(st.getProperty("rootNote", 36)));
+        gateLength_.store(float(st.getProperty("gateLength", 0.55f)));
 
-        const juce::String seqStr = tree.getProperty("seqData", "").toString();
+        const juce::String seqStr = st.getProperty("seqData", "").toString();
         if (seqStr.isNotEmpty()) {
+            std::array<SequencerStep, kMaxSteps> parsedSteps;
+            {
+                const juce::SpinLock::ScopedLockType sl(seqLock_);
+                parsedSteps = steps_;
+            }
             juce::StringArray tokens;
             tokens.addTokens(seqStr, ";", "");
-            const juce::SpinLock::ScopedLockType sl(seqLock_);
             for (int i = 0; i < std::min(kMaxSteps, tokens.size()); ++i) {
                 juce::StringArray vals;
                 vals.addTokens(tokens[i], ",", "");
                 if (vals.size() == 5) {
-                    steps_[i].note   = std::clamp(vals[0].getIntValue(), 0, 11);
-                    steps_[i].octave = std::clamp(vals[1].getIntValue(), -1, 1);
-                    steps_[i].gate   = (vals[2].getIntValue() != 0);
-                    steps_[i].accent = (vals[3].getIntValue() != 0);
-                    steps_[i].slide  = (vals[4].getIntValue() != 0);
+                    parsedSteps[i].note   = std::clamp(vals[0].getIntValue(), 0, 11);
+                    parsedSteps[i].octave = std::clamp(vals[1].getIntValue(), -1, 1);
+                    parsedSteps[i].gate   = (vals[2].getIntValue() != 0);
+                    parsedSteps[i].accent = (vals[3].getIntValue() != 0);
+                    parsedSteps[i].slide  = (vals[4].getIntValue() != 0);
                 }
             }
+            const juce::SpinLock::ScopedLockType sl(seqLock_);
+            steps_ = parsedSteps;
         }
+        currentPresetIndex_ = int(st.getProperty("presetIdx", currentPresetIndex_));
+
+        const juce::String savedWt3 = st.getProperty("wt3Path", "").toString();
+        if (savedWt3.isNotEmpty()) {
+            juce::File f3(savedWt3);
+            if (f3.existsAsFile()) loadOsc3WavetableFile(f3, false);
+        }
+        const juce::String savedWt4 = st.getProperty("wt4Path", "").toString();
+        if (savedWt4.isNotEmpty()) {
+            juce::File f4(savedWt4);
+            if (f4.existsAsFile()) loadOsc4WavetableFile(f4, false);
+        }
+        lastStateRestoreMs_ = juce::Time::getMillisecondCounter();
+        stateNeedsUiSync_.store(true, std::memory_order_release);
     }
 }
 

@@ -1,3 +1,4 @@
+#include "WavetableOsc.hpp"
 #pragma once
 
 #include <cmath>
@@ -760,6 +761,8 @@ namespace td3mo {
             sampleRate_ = (sr > 0.0) ? sr : 44100.0;
             osc_.setSampleRate(sampleRate_);
             osc2_.setSampleRate(sampleRate_);
+            osc3_.setSampleRate(sampleRate_);
+            osc4_.setSampleRate(sampleRate_);
             lfo_.setSampleRate(sampleRate_);
             env_.setSampleRate(sampleRate_);
             filter_.setSampleRate(sampleRate_);
@@ -799,6 +802,8 @@ namespace td3mo {
             const bool accent = (velocity >= 0.78f);
             osc_.noteOn(freq, slide);
             osc2_.noteOn(freq, slide);
+            osc3_.noteOn(freq, slide);
+            osc4_.noteOn(freq, slide);
             if (!slide || !gate_) lfo_.noteOn();
             if (!slide || !gate_) {
                 env_.trigger(accent, false);
@@ -814,6 +819,8 @@ namespace td3mo {
                 gate_ = false;
                 osc_.noteOff();
                 osc2_.noteOff();
+            osc3_.noteOff();
+            osc4_.noteOff();
                 env_.release();
             }
         }
@@ -823,13 +830,15 @@ namespace td3mo {
             activeNote_ = -1;
             osc_.noteOff();
             osc2_.noteOff();
+            osc3_.noteOff();
+            osc4_.noteOff();
             env_.release();
         }
 
         void setWaveform(int wf) noexcept {
             osc_.setWaveform(wf == 1 ? Oscillator::Waveform::Square : Oscillator::Waveform::Saw);
         }
-        void setSlideTimeMs(float ms) noexcept { osc_.setSlideTimeMs(ms); osc2_.setSlideTimeMs(ms); }
+        void setSlideTimeMs(float ms) noexcept { osc_.setSlideTimeMs(ms); osc2_.setSlideTimeMs(ms); osc3_.setSlideTimeMs(ms); osc4_.setSlideTimeMs(ms); }
         void setLfoWaveform(int wf) noexcept { lfo_.setWaveform(wf); }
         void setLfoRateHz(float hz) noexcept { lfo_.setRateHz(hz); }
         void setLfoSyncIndex(int idx) noexcept { lfo_.setSyncIndex(idx); }
@@ -838,7 +847,7 @@ namespace td3mo {
 
         void setModSlot(int slot, int dest, float amount) noexcept {
             if (slot >= 0 && slot < 3) {
-                modDest_[slot] = std::clamp(dest, 0, 10);
+                modDest_[slot] = std::clamp(dest, 0, 16);
                 modAmt_[slot] = std::clamp(amount, -1.0f, 1.0f);
             }
         }
@@ -849,6 +858,24 @@ namespace td3mo {
         void setOsc2Semitones(float s) noexcept { osc2_.setSemitones(s); }
         void setOsc2FineCents(float c) noexcept { osc2_.setFineCents(c); }
         void setOsc2Ring(float r) noexcept { osc2RingSmooth_.setTarget(std::clamp(r, 0.0f, 1.0f)); }
+        bool loadOsc3Wavetable(const std::string& p) { return osc3_.loadSerumWav(p); }
+        int getOsc3NumFrames() const noexcept { return osc3_.getNumFrames(); }
+        float getOsc3MorphPos() const noexcept { return osc3_.getLastMorphPos(); }
+        void getOsc3FramePreview(float mPos, float* dst, int n) const noexcept { osc3_.getFramePreview(mPos, dst, n); }
+        void setOsc3Level(float v) noexcept { osc3LevelSmooth_.setTarget(std::clamp(v, 0.0f, 1.0f)); }
+        void setOsc3MorphPos(float p) noexcept { osc3MorphSmooth_.setTarget(std::clamp(p, 0.0f, 1.0f)); }
+        void setOsc3Semitones(float s) noexcept { osc3_.setSemitones(s); }
+                void setOsc3FineCents(float c) noexcept { osc3_.setFineCents(c); }
+
+        // --- OSC 4: Second Serum Wavetable Oscillator ---
+        bool loadOsc4Wavetable(const std::string& p) { return osc4_.loadSerumWav(p); }
+        int getOsc4NumFrames() const noexcept { return osc4_.getNumFrames(); }
+        float getOsc4MorphPos() const noexcept { return osc4_.getLastMorphPos(); }
+        void getOsc4FramePreview(float mPos, float* dst, int n) const noexcept { osc4_.getFramePreview(mPos, dst, n); }
+        void setOsc4Level(float v) noexcept { osc4LevelSmooth_.setTarget(std::clamp(v, 0.0f, 1.0f)); }
+        void setOsc4MorphPos(float p) noexcept { osc4MorphSmooth_.setTarget(std::clamp(p, 0.0f, 1.0f)); }
+        void setOsc4Semitones(float s) noexcept { osc4_.setSemitones(s); }
+        void setOsc4FineCents(float c) noexcept { osc4_.setFineCents(c); }
 
         void setSubLevel(float v) noexcept { subLevelSmooth_.setTarget(std::clamp(v, 0.0f, 1.0f)); }
         void setSubOctave(int oct) noexcept { osc_.setSubOctave(oct); }
@@ -893,7 +920,11 @@ namespace td3mo {
             const float totalSemis = transposeSemitones_ + mpePitch;
             float mPitch1 = std::exp2f(totalSemis / 12.0f) - 1.0f;
             float mPitch2 = std::exp2f(totalSemis / 12.0f) - 1.0f;
+            float mPitch3 = std::exp2f(totalSemis / 12.0f) - 1.0f;
             float mOsc2Mix = 0.0f, mRing = 0.0f;
+            float mPitch4 = std::exp2f(totalSemis / 12.0f) - 1.0f;
+            float mWtPos = mpeSlide * 0.45f, mWtMix = 0.0f;
+            float mWt4Pos = mpeSlide * 0.45f, mWt4Mix = 0.0f;
             float mDrv = mpePress * 0.55f;
             float mVol = 0.0f;
 
@@ -910,6 +941,12 @@ namespace td3mo {
                     case 8: mRing    += v * 0.65f; break;
                     case 9: mDrv     += v * 0.55f; break;
                     case 10: mVol    += v * 0.50f; break;
+                    case 11: mWtPos  += v * 0.75f; break;
+                    case 12: mPitch3 += v * 0.50f; break;
+                    case 13: mWtMix  += v * 0.65f; break;
+                    case 14: mWt4Pos += v * 0.75f; break;
+                    case 15: mPitch4 += v * 0.50f; break;
+                    case 16: mWt4Mix += v * 0.65f; break;
                     default: break;
                 }
             }
@@ -939,7 +976,13 @@ namespace td3mo {
             const float vco1 = osc_.process(mPitch1);
             const float vco2 = osc2_.process(mPitch2);
             const float ringSignal = vco1 * vco2 * 1.45f;
-            const float vco = denormalize(vco1 + vco2 * osc2Lvl * 0.85f + ringSignal * osc2Rng);
+            const float osc3Lvl = std::clamp(osc3LevelSmooth_.process() + mWtMix, 0.0f, 1.0f);
+            osc3_.setMorphPos(osc3MorphSmooth_.process());
+            const float vco3 = (osc3Lvl > 0.0001f) ? osc3_.process(mPitch3, mWtPos) : 0.0f;
+            const float osc4Lvl = std::clamp(osc4LevelSmooth_.process() + mWt4Mix, 0.0f, 1.0f);
+            osc4_.setMorphPos(osc4MorphSmooth_.process());
+            const float vco4 = (osc4Lvl > 0.0001f) ? osc4_.process(mPitch4, mWt4Pos) : 0.0f;
+            const float vco = denormalize(vco1 + vco2 * osc2Lvl * 0.85f + vco3 * osc3Lvl * 0.85f + vco4 * osc4Lvl * 0.85f + ringSignal * osc2Rng);
 
             const float baseHz = 30.0f * std::exp2f(cutNorm * 7.965784f);
             const float modOctaves = (envMod * 4.6f * e.filterEnv) + (e.sweep * 1.95f);
@@ -972,6 +1015,8 @@ namespace td3mo {
         double sampleRate_ = 44100.0;
         Oscillator osc_;
         SecondaryOscillator osc2_;
+        WavetableOscillator osc3_, osc4_;
+        OnePoleSmoother osc3LevelSmooth_, osc3MorphSmooth_, osc4LevelSmooth_, osc4MorphSmooth_;
         LFOEngine lfo_;
         DevilFishEnvelope env_;
         DiodeLadderFilter filter_;

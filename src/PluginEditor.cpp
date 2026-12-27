@@ -320,7 +320,7 @@ TD3MOAudioProcessorEditor::TD3MOAudioProcessorEditor(TD3MOAudioProcessor& p)
     addAndMakeVisible(lfoRetrigLabel_);
 
     const juce::StringArray modDests{"OFF", "CUTOFF", "RESONANCE", "FILTER FM", "ENV MOD",
-                                     "OSC1 PITCH", "OSC2 PITCH", "OSC2 MIX", "RING 2->1", "OVERDRIVE", "VOLUME"};
+                                     "OSC1 PITCH", "OSC2 PITCH", "OSC2 MIX", "RING 2->1", "OVERDRIVE", "VOLUME", "WT A POS", "WT A PITCH", "WT A MIX", "WT B POS", "WT B PITCH", "WT B MIX"};
     for (size_t s = 0; s < 3; ++s) {
         modDestBoxes_[s].addItemList(modDests, 1);
         modDestAttachments_[s] = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
@@ -345,14 +345,17 @@ TD3MOAudioProcessorEditor::TD3MOAudioProcessorEditor(TD3MOAudioProcessor& p)
     initSwitch(fmEnvSwitch_,     fmEnvLabel_,     "FM DIRECT/ENV", "fmEnv",     fmEnvAttachment_);
 
     refreshPresetList();
+    presetBox_.setSelectedId(audioProcessor.getCurrentProgram() + 1, juce::dontSendNotification);
     presetBox_.onChange = [this] {
         const int idx = presetBox_.getSelectedId() - 1;
-        if (idx >= 0) {
+        if (idx >= 0 && idx != audioProcessor.getCurrentProgram()) {
             audioProcessor.loadFactoryPreset(idx);
             syncSequencerControlsFromProcessor();
             updateSkipButtons();
     refreshStepColumns();
-            delPresetBtn_.setEnabled(audioProcessor.isUserPreset(idx));
+        audioProcessor.saveAutoSession();
+            refreshPresetList();
+            audioProcessor.saveAutoSession();
         }
     };
     addAndMakeVisible(presetBox_);
@@ -426,29 +429,34 @@ TD3MOAudioProcessorEditor::TD3MOAudioProcessorEditor(TD3MOAudioProcessor& p)
     mutateBtn_.onClick = [this] {
         audioProcessor.mutateSequence(0.25f);
         refreshStepColumns();
+        audioProcessor.saveAutoSession();
     };
 
     styleActionBtn(rndSeqBtn_, juce::Colour(0xff2c303a));
     rndSeqBtn_.onClick = [this] {
         audioProcessor.randomizeSequence();
         refreshStepColumns();
+        audioProcessor.saveAutoSession();
     };
 
     styleActionBtn(rndAllBtn_, juce::Colour(0xffc94200));
     rndAllBtn_.onClick = [this] {
         audioProcessor.randomizeAll();
         refreshStepColumns();
+        audioProcessor.saveAutoSession();
     };
 
     styleActionBtn(dup16Btn_, juce::Colour(0xff2b4c5e));
     dup16Btn_.onClick = [this] {
 audioProcessor.duplicateFirst16ToAll();
 refreshStepColumns();
+        audioProcessor.saveAutoSession();
 };
 styleActionBtn(clearSeqBtn_, juce::Colour(0xff262830));
 clearSeqBtn_.onClick = [this] {
 audioProcessor.clearSequence();
 refreshStepColumns();
+        audioProcessor.saveAutoSession();
 };
 runStopBtn_.setClickingTogglesState(true);
 runStopBtn_.setToggleState(audioProcessor.isSeqRunning(), juce::dontSendNotification);
@@ -504,7 +512,7 @@ auto getSkinPrefs = []() {
     addAndMakeVisible(skinBox_);
     addAndMakeVisible(aboutBtn_);
 aboutBtn_.onClick = [this] {
-auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v4.4  //  sCRAM pROJECT"));
+auto title = juce::String(juce::CharPointer_UTF8("Dream ACiD v5.0  //  sCRAM pROJECT"));
 auto msg   = juce::String(juce::CharPointer_UTF8(
 "Сделано в России с любовью, sCRAM pROJECT (c) 2027\n\n"
 "(посвящается моей единственной и не повторимой женщине - Карине!)"
@@ -550,6 +558,7 @@ addAndMakeVisible(midiDragBtn_);
         }
         updateSkipButtons();
         refreshStepColumns();
+        audioProcessor.saveAutoSession();
     };
     skipOddBtn_.onClick  = [setSkipMode] { setSkipMode(0); };
     skipAllBtn_.onClick  = [setSkipMode] { setSkipMode(1); };
@@ -593,6 +602,7 @@ pageBtns_[pIdx].onClick = [this, pIdx] {
 if (pageBtns_[pIdx].getToggleState()) {
 currentPage_ = int(pIdx);
 refreshStepColumns();
+        audioProcessor.saveAutoSession();
 }
 };
 addAndMakeVisible(pageBtns_[pIdx]);
@@ -610,6 +620,7 @@ auto s = audioProcessor.getStep(stepIdx);
 s.note = (s.note + delta + 12) % 12;
 audioProcessor.setStep(stepIdx, s);
 refreshStepColumns();
+        audioProcessor.saveAutoSession();
 };
 addAndMakeVisible(ui.noteBtn);
 ui.octBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff24262d));
@@ -619,6 +630,7 @@ auto s = audioProcessor.getStep(stepIdx);
 s.octave = (s.octave == 0) ? 1 : ((s.octave == 1) ? -1 : 0);
 audioProcessor.setStep(stepIdx, s);
 refreshStepColumns();
+        audioProcessor.saveAutoSession();
 };
 addAndMakeVisible(ui.octBtn);
 auto setupStepToggle = [this, col](juce::TextButton& btn, juce::Colour onCol, auto setter) {
@@ -638,16 +650,87 @@ setupStepToggle(ui.accBtn,   juce::Colour(0xffff5500), [](SequencerStep& s, bool
 setupStepToggle(ui.slideBtn, juce::Colour(0xff0088cc), [](SequencerStep& s, bool v) { s.slide = v; });
 }
 refreshStepColumns();
+        audioProcessor.saveAutoSession();
 setResizable(false, false);
 constrainer_.setMinimumSize(800, 450);
 constrainer_.setMaximumSize(2200, 1400);
 resizerCorner_ = std::make_unique<juce::ResizableCornerComponent>(this, &constrainer_);
 addAndMakeVisible(*resizerCorner_);
-setSize(1140, 745);
+    // Row 5: OSC 3 Wavetable (Xfer Serum 2048) -> knobs_[28..31] (ДО setSize!)
+    addKnob("osc3Morph", "WT MORPH",   true);
+    addKnob("osc3Level", "OSC 3 MIX",  true);
+    addKnob("osc3Semi",  "OSC 3 SEMI", false);
+    addKnob("osc3Fine",  "OSC 3 FINE", false);
+    addKnob("osc4Morph", "WT B MORPH", true);
+    addKnob("osc4Level", "OSC 4 MIX",  true);
+    addKnob("osc4Semi",  "OSC 4 SEMI", false);
+    addKnob("osc4Fine",  "OSC 4 FINE", false);
+    setSize(1140, 745);
+
+    loadWtBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff2a2d34));
+    loadWtBtn_.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff00e5ff));
+    loadWtBtn_.onClick = [this] {
+        wtFileChooser_ = std::make_unique<juce::FileChooser>(
+            "Select Xfer Serum Wavetable (.wav)", juce::File{}, "*.wav");
+        wtFileChooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+            [this](const juce::FileChooser& fc) {
+                const auto file = fc.getResult();
+                if (file.existsAsFile() && audioProcessor.loadOsc3WavetableFile(file)) {
+                    wtFileLabel_.setText("WT: " + audioProcessor.getLoadedWtName(), juce::dontSendNotification);
+                }
+            });
+    };
+    addAndMakeVisible(loadWtBtn_);
+
+    wtFileLabel_.setText("WT: " + audioProcessor.getLoadedWtName(), juce::dontSendNotification);
+    wtFileLabel_.setJustificationType(juce::Justification::centredLeft);
+    wtFileLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    wtFileLabel_.setColour(juce::Label::textColourId, juce::Colour(0xff00e5ff));
+    addAndMakeVisible(wtFileLabel_);
+
+    wtModeBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff2a2d34));
+    wtModeBtn_.setColour(juce::TextButton::textColourOffId, juce::Colour(0xfffcee09));
+    wtModeBtn_.onClick = [this] {
+        wtView3D_ = !wtView3D_;
+        wtModeBtn_.setButtonText(wtView3D_ ? "3D" : "2D");
+        repaint();
+    };
+    addAndMakeVisible(wtModeBtn_);
+
+    loadWt4Btn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff2a2d34));
+    loadWt4Btn_.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff00e5ff));
+    loadWt4Btn_.onClick = [this] {
+        wt4FileChooser_ = std::make_unique<juce::FileChooser>(
+            "Select Xfer Serum Wavetable B (.wav)", juce::File{}, "*.wav");
+        wt4FileChooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+            [this](const juce::FileChooser& fc) {
+                const auto file = fc.getResult();
+                if (file.existsAsFile() && audioProcessor.loadOsc4WavetableFile(file)) {
+                    wt4FileLabel_.setText("WT: " + audioProcessor.getLoadedWt4Name(), juce::dontSendNotification);
+                }
+            });
+    };
+    addAndMakeVisible(loadWt4Btn_);
+
+    wt4FileLabel_.setText("WT: " + audioProcessor.getLoadedWt4Name(), juce::dontSendNotification);
+    wt4FileLabel_.setJustificationType(juce::Justification::centredLeft);
+    wt4FileLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    wt4FileLabel_.setColour(juce::Label::textColourId, juce::Colour(0xff00e5ff));
+    addAndMakeVisible(wt4FileLabel_);
+
+    wt4ModeBtn_.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff2a2d34));
+    wt4ModeBtn_.setColour(juce::TextButton::textColourOffId, juce::Colour(0xfffcee09));
+    wt4ModeBtn_.onClick = [this] {
+        wt4View3D_ = !wt4View3D_;
+        wt4ModeBtn_.setButtonText(wt4View3D_ ? "3D" : "2D");
+        repaint();
+    };
+    addAndMakeVisible(wt4ModeBtn_);
 applySkinColors();
     startTimerHz(15);
 }
 TD3MOAudioProcessorEditor::~TD3MOAudioProcessorEditor() {
+    audioProcessor.saveAutoSession();
 stopTimer();
 knobs_.clear();
 waveformAttachment_.reset();
@@ -665,8 +748,33 @@ setLookAndFeel(nullptr);
 
 void TD3MOAudioProcessorEditor::refreshPresetList() {
     presetBox_.clear(juce::dontSendNotification);
-    presetBox_.addItemList(audioProcessor.getPresetNames(), 1);
+    auto* root = presetBox_.getRootMenu();
+    const auto names = audioProcessor.getPresetNames();
     const int cur = audioProcessor.getCurrentProgram();
+
+    juce::PopupMenu acidMenu, psyMenu, wtMenu, userMenu;
+    for (int i = 0; i < names.size(); ++i) {
+        const bool isTicked = (i == cur);
+        if (i < 8) {
+            acidMenu.addItem(i + 1, names[i], true, isTicked);
+        } else if (i < 12) {
+            psyMenu.addItem(i + 1, names[i], true, isTicked);
+        } else if (i < 18) {
+            wtMenu.addItem(i + 1, names[i], true, isTicked);
+        } else {
+            userMenu.addItem(i + 1, names[i].replace("[USER] ", ""), true, isTicked);
+        }
+    }
+
+    root->addSectionHeader("DREAM ACID v5.0 // BANK");
+    root->addSubMenu("ACID 303 CLASSICS", acidMenu);
+    root->addSubMenu("PSYTRANCE & DARKPSY", psyMenu);
+    root->addSubMenu("DUAL WAVETABLE v5.0", wtMenu);
+    if (userMenu.getNumItems() > 0) {
+        root->addSeparator();
+        root->addSubMenu("USER PATCHES", userMenu);
+    }
+
     presetBox_.setSelectedId(cur + 1, juce::dontSendNotification);
     delPresetBtn_.setEnabled(audioProcessor.isUserPreset(cur));
 }
@@ -680,6 +788,22 @@ void TD3MOAudioProcessorEditor::syncSequencerControlsFromProcessor() {
 }
 
 void TD3MOAudioProcessorEditor::mouseDown(const juce::MouseEvent& e) {
+    {
+        const float wtSx = float(getWidth()) / 1140.0f, wtSy = float(getHeight()) / 745.0f;
+        const auto pt = e.position.transformedBy(juce::AffineTransform::scale(1.0f / wtSx, 1.0f / wtSy));
+        if (juce::Rectangle<float>(16.0f, 52.0f, 273.0f, 54.0f).contains(pt)) {
+            wt4View3D_ = !wt4View3D_;
+            wt4ModeBtn_.setButtonText(wt4View3D_ ? "3D" : "2D");
+            repaint();
+            return;
+        }
+        if (juce::Rectangle<float>(16.0f, 496.0f, 273.0f, 58.0f).contains(pt)) {
+            wtView3D_ = !wtView3D_;
+            wtModeBtn_.setButtonText(wtView3D_ ? "3D" : "2D");
+            repaint();
+            return;
+        }
+    }
     const float sx = float(getWidth()) / 1140.0f;
     const float sy = float(getHeight()) / 745.0f;
     const float bx = float(e.x) / sx;
@@ -846,14 +970,99 @@ void TD3MOAudioProcessorEditor::drawOscilloscope(juce::Graphics& g, juce::Rectan
     g.setColour(traceCol);
     g.strokePath(wave, juce::PathStrokeType(1.7f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
+void TD3MOAudioProcessorEditor::drawWavetableScope(juce::Graphics& g, juce::Rectangle<float> area, int oscIndex) {
+    const auto& th = kSkins[std::clamp(skinMode_, 0, 10)];
+    g.setColour(juce::Colour(0xff0b0c10));
+    g.fillRoundedRectangle(area, 4.0f);
+    g.setColour(juce::Colour(th.scopeGrid));
+    g.drawRoundedRectangle(area, 4.0f, 1.0f);
+
+    auto inner = area.reduced(4.0f, 3.0f);
+    const juce::Colour traceCol(th.scopeTrace);
+    const bool is3D = (oscIndex == 4) ? wt4View3D_ : wtView3D_;
+    const float activeMorph = (oscIndex == 4) ? audioProcessor.getOsc4MorphPos() : audioProcessor.getOsc3MorphPos();
+    constexpr int kPts = 64;
+    float pts[kPts];
+
+    if (!is3D) {
+        // === РЕЖИМ 2D: детальная форма текущего кадра + заливка ===
+        g.setColour(juce::Colour(th.scopeGrid).withAlpha(0.55f));
+        g.drawHorizontalLine(int(inner.getCentreY()), inner.getX(), inner.getRight());
+        for (int gx = 1; gx < 4; ++gx)
+            g.drawVerticalLine(int(inner.getX() + inner.getWidth() * (float(gx) / 4.0f)), inner.getY(), inner.getBottom());
+
+        if (oscIndex == 4) audioProcessor.getOsc4FramePreview(activeMorph, pts, kPts); else audioProcessor.getOsc3FramePreview(activeMorph, pts, kPts);
+        juce::Path wave, fillWave;
+        const float midY = inner.getCentreY();
+        const float ampY = inner.getHeight() * 0.44f;
+
+        fillWave.startNewSubPath(inner.getX(), midY);
+        for (int i = 0; i < kPts; ++i) {
+            const float px = inner.getX() + (float(i) / float(kPts - 1)) * inner.getWidth();
+            const float py = midY - std::clamp(pts[i], -1.1f, 1.1f) * ampY;
+            if (i == 0) wave.startNewSubPath(px, py); else wave.lineTo(px, py);
+            fillWave.lineTo(px, py);
+        }
+        fillWave.lineTo(inner.getRight(), midY);
+        fillWave.closeSubPath();
+
+        g.setColour(traceCol.withAlpha(0.18f));
+        g.fillPath(fillWave);
+        g.setColour(traceCol.withAlpha(0.32f));
+        g.strokePath(wave, juce::PathStrokeType(3.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(traceCol);
+        g.strokePath(wave, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    } else {
+        // === РЕЖИМ 3D: изометрический водопад из 12 слоёв + подсветка активного среза ===
+        constexpr int kSlices = 12;
+        const float skewX = inner.getWidth() * 0.20f;
+        const float sliceW = inner.getWidth() - skewX;
+        const float baseStartY = inner.getY() + inner.getHeight() * 0.34f;
+        const float baseEndY   = inner.getY() + inner.getHeight() * 0.78f;
+        const float ampY       = inner.getHeight() * 0.24f;
+
+        int activeSlice = std::clamp(int(std::round(activeMorph * float(kSlices - 1))), 0, kSlices - 1);
+
+        for (int s = 0; s < kSlices; ++s) {
+            const float tSlice = float(s) / float(kSlices - 1);
+            const bool isCurrent = (s == activeSlice);
+            const float mPos = isCurrent ? activeMorph : tSlice;
+            if (oscIndex == 4) audioProcessor.getOsc4FramePreview(mPos, pts, kPts); else audioProcessor.getOsc3FramePreview(mPos, pts, kPts);
+
+            const float xOff = inner.getX() + (1.0f - tSlice) * skewX;
+            const float yBase = baseStartY + tSlice * (baseEndY - baseStartY);
+
+            juce::Path slicePath;
+            for (int i = 0; i < kPts; ++i) {
+                const float px = xOff + (float(i) / float(kPts - 1)) * sliceW;
+                const float py = yBase - std::clamp(pts[i], -1.1f, 1.1f) * ampY;
+                if (i == 0) slicePath.startNewSubPath(px, py); else slicePath.lineTo(px, py);
+            }
+
+            if (isCurrent) {
+                g.setColour(traceCol.withAlpha(0.35f));
+                g.strokePath(slicePath, juce::PathStrokeType(3.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                g.setColour(juce::Colour(0xffffffff));
+                g.strokePath(slicePath, juce::PathStrokeType(1.7f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            } else {
+                const float alpha = 0.16f + 0.34f * tSlice;
+                g.setColour(traceCol.withAlpha(alpha));
+                g.strokePath(slicePath, juce::PathStrokeType(1.0f));
+            }
+        }
+    }
+}
+
 void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
     const float sx = float(getWidth()) / 1140.0f, sy = float(getHeight()) / 745.0f;
     g.addTransform(juce::AffineTransform::scale(sx, sy));
     const auto& th = kSkins[std::clamp(skinMode_, 0, 10)];
     g.fillAll(juce::Colour(th.bgMain));
     const int artW = 285;
-    const auto artArea = juce::Rectangle<float>(10.0f, 10.0f, float(artW), 515.0f);
-    const auto scopeArea = juce::Rectangle<float>(10.0f, 531.0f, float(artW), 204.0f);
+    const auto wt4Area = juce::Rectangle<float>(10.0f, 10.0f, float(artW), 186.0f);
+    const auto artArea = juce::Rectangle<float>(10.0f, 202.0f, float(artW), 243.0f);
+    const auto wtArea = juce::Rectangle<float>(10.0f, 451.0f, float(artW), 198.0f);
+    const auto scopeArea = juce::Rectangle<float>(10.0f, 655.0f, float(artW), 80.0f);
     g.setColour(juce::Colour(0xff0d0e10));
     g.fillRoundedRectangle(artArea, th.isAmigaBevel ? 2.0f : 6.0f);
     if (blitterOut_.isValid()) {
@@ -866,24 +1075,45 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g) {
     }
     g.setColour(juce::Colour(th.cardBorder));
     g.drawRoundedRectangle(artArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.5f);
+    // Рамка секции OSC 3 // SERUM WAVETABLE
+    g.setColour(juce::Colour(th.cardBg));
+    g.fillRoundedRectangle(wtArea, th.isAmigaBevel ? 2.0f : 6.0f);
+    g.setColour(juce::Colour(th.cardBorder));
+    g.drawRoundedRectangle(wtArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.5f);
+    g.setColour(juce::Colour(th.scopeTrace));
+    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+    // Верхний блок: OSC 4 // SERUM WAVETABLE B
+    g.setColour(juce::Colour(th.cardBg));
+    g.fillRoundedRectangle(wt4Area, th.isAmigaBevel ? 2.0f : 6.0f);
+    g.setColour(juce::Colour(th.cardBorder));
+    g.drawRoundedRectangle(wt4Area, th.isAmigaBevel ? 2.0f : 6.0f, 1.5f);
+    g.setColour(juce::Colour(th.scopeTrace));
+    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+    g.drawText("OSC 4 // SERUM WAVETABLE B", 18, 13, 225, 14, juce::Justification::centredLeft);
+    drawWavetableScope(g, juce::Rectangle<float>(16.0f, 52.0f, 273.0f, 54.0f), 4);
+
+    // Нижний блок: OSC 3 // SERUM WAVETABLE A
+    g.drawText("OSC 3 // SERUM WAVETABLE A", 18, 454, 225, 14, juce::Justification::centredLeft);
+    drawWavetableScope(g, juce::Rectangle<float>(16.0f, 496.0f, 273.0f, 58.0f), 3);
+
     drawOscilloscope(g, scopeArea);
-    const auto badgeArea = juce::Rectangle<float>(16.0f, 15.0f, 273.0f, 52.0f);
+    const auto badgeArea = juce::Rectangle<float>(16.0f, 207.0f, 273.0f, 52.0f);
     g.setColour(juce::Colour(0xff0b0c10).withAlpha(0.84f));
     g.fillRoundedRectangle(badgeArea, th.isAmigaBevel ? 2.0f : 6.0f);
     g.setColour(juce::Colour(th.scopeTrace).withAlpha(0.85f));
     g.drawRoundedRectangle(badgeArea, th.isAmigaBevel ? 2.0f : 6.0f, 1.2f);
     g.setColour(juce::Colour(th.scopeTrace).withAlpha(0.45f));
     g.setFont(juce::FontOptions(23.0f, juce::Font::bold));
-    g.drawText("Dream ACiD v4.4", 23, 17, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v5.0", 23, 209, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(0xfffefefe));
-    g.drawText("Dream ACiD v4.4", 22, 16, 258, 28, juce::Justification::centred);
+    g.drawText("Dream ACiD v5.0", 22, 208, 258, 28, juce::Justification::centred);
     g.setColour(juce::Colour(th.scopeTrace));
     g.setFont(juce::FontOptions(10.2f, juce::Font::bold));
-    g.drawText("for True sPACE tRAVELERS", 18, 39, 269, 14, juce::Justification::centred);
+    g.drawText("for True sPACE tRAVELERS", 18, 231, 269, 14, juce::Justification::centred);
     g.setColour(juce::Colour(0xffd0d5dd));
     g.setFont(juce::FontOptions(9.8f, juce::Font::bold));
-    g.drawText("by sCRAM pROJECT (c) 2027", 18, 51, 269, 14, juce::Justification::centred);
-    const float ledX = 262.0f, ledY = 23.0f;
+    g.drawText("by sCRAM pROJECT (c) 2027", 18, 243, 269, 14, juce::Justification::centred);
+    const float ledX = 262.0f, ledY = 215.0f;
     g.setColour(juce::Colour(0xff999ba3));
     g.setFont(juce::FontOptions(8.5f, juce::Font::bold));
     g.drawText("GATE", 252, 39, 34, 12, juce::Justification::centred);
@@ -1072,6 +1302,24 @@ ui.gateBtn.setBounds(cx, 616, cw, 34);
 ui.accBtn.setBounds(cx, 654, cw, 34);
 ui.slideBtn.setBounds(cx, 692, cw, 34);
 }
+// Left Column OSC 3 Wavetable Section (x = 10..295, y = 451..649)
+wtModeBtn_.setBounds(252, 453, 36, 16);
+loadWtBtn_.setBounds(16, 471, 84, 21);
+wtFileLabel_.setBounds(104, 471, 184, 21);
+if (knobs_.size() >= 32) for (size_t k = 0; k < 4; ++k) {
+    const int kx = 16 + int(k) * 69;
+    knobs_[28 + k].label->setBounds(kx, 558, 66, 12);
+    knobs_[28 + k].slider->setBounds(kx, 570, 66, 74);
+}
+// Верхний блок OSC 4 Wavetable B (y = 10..196)
+wt4ModeBtn_.setBounds(252, 12, 36, 16);
+loadWt4Btn_.setBounds(16, 29, 84, 20);
+wt4FileLabel_.setBounds(104, 29, 184, 20);
+if (knobs_.size() >= 36) for (size_t k = 0; k < 4; ++k) {
+    const int kx = 16 + int(k) * 69;
+    knobs_[32 + k].label->setBounds(kx, 109, 66, 12);
+    knobs_[32 + k].slider->setBounds(kx, 121, 66, 70);
+}
 for (int i = 0; i < getNumChildComponents(); ++i) {
 if (auto* c = getChildComponent(i)) {
 c->setTransform(juce::AffineTransform());
@@ -1202,6 +1450,15 @@ ui.slideBtn.setAlpha(alpha);
 lengthBar_.repaint();
 }
 void TD3MOAudioProcessorEditor::timerCallback() {
+    if (audioProcessor.stateNeedsUiSync_.exchange(false, std::memory_order_acq_rel)) {
+        refreshPresetList();
+        syncSequencerControlsFromProcessor();
+        updateSkipButtons();
+        refreshStepColumns();
+        wtFileLabel_.setText("WT: " + audioProcessor.getLoadedWtName(), juce::dontSendNotification);
+        wt4FileLabel_.setText("WT: " + audioProcessor.getLoadedWt4Name(), juce::dontSendNotification);
+        repaint();
+    }
 if (!isVisible() || !isShowing() || getPeer() == nullptr) return;
 const int curTr = audioProcessor.realtimeTranspose_.load();
 if (!transposeSlider_.isMouseButtonDown() && juce::roundToInt(transposeSlider_.getValue()) != curTr) {
