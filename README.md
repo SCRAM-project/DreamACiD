@@ -1,5 +1,8 @@
 # Dream ACiD v5.0 — Devil Fish 303 + Dual Serum Wavetable Hybrid Synthesizer
 
+![Dream ACiD v5.0 UI](docs/screenshot.png)
+
+
 **by sCRAM pROJECT (c) 2027** — *for True sPACE tRAVELERS*
 
 **Dream ACiD** is a cross-platform acid bassline and hybrid wavetable synthesizer inspired by the classic TB-303 / Devil Fish modifications, expanded with a secondary analog oscillator, dual Serum-compatible 64-frame wavetable engines, a 3-slot modulation matrix, MPE support, and an authentic Amiga/PowerPC demoscene visual engine.
